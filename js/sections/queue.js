@@ -14,6 +14,7 @@
 import { reduced, store, clamp, onSize, h } from '../core.js';
 import { breathe } from '../city/pace.js';
 import { ME } from '../me.js';
+import { hear } from '../sound.js';
 import { ALERTS } from './queue-data.js';
 import { learn, setTitle, setLines } from './queue-type.js';
 
@@ -575,13 +576,16 @@ export default async function mount(section) {
     light(threat ? 'threat' : 'fine');
     bar.classList.add('is-decided');
     ready();
+    const { right } = calls.at(-1), turn = calls.length;
     if (reduced()) {
+      hear('call', { right });
       for (const p of [c.x, c.y, c.r, c.tx, c.ty, c.lift]) place(p, 0);
       place(c.turn, 180 * way);
       paint(c);
       landed();
       return;
     }
+    hear('flick', { way });
     // On to the side, over, and home again on its other face
     const far = clamp(Math.abs(c.x.v) + Math.abs(vx) * 0.06, view.W * 0.3, view.W * 0.46);
     Object.assign(c.x, OUT, { to: way * far, s: vx || way * 300 });
@@ -592,8 +596,7 @@ export default async function mount(section) {
     c.turn.s = way * clamp(Math.abs(vx) * 0.25, 260, 620);
     c.out = true;
     c.awake = true;
-    after(0.36, () => thud(1));
-    const turn = calls.length;
+    after(0.36, () => { thud(1); if (calls.length === turn && phase === 'read') hear('call', { right }); }); // not if it has been thrown on already
     after(0.42, () => { if (calls.length === turn) landed(); });
     wake();
   }
@@ -641,7 +644,7 @@ export default async function mount(section) {
     c.el.classList.remove('is-top');
     c.el.inert = true;
     if (reduced()) { c.gone = true; c.el.dataset.at = 'off'; }
-    else launch(c, way, vx, vy);
+    else { launch(c, way, vx, vy); hear('flick', { way, loud: 0.6 }); }
     order();
     const top = cards[at];
     settle(top, RISE);

@@ -2,6 +2,7 @@
 // and each entry is a button for its coin. three.js is only fetched when the visitor gets near, and a photo of the coins
 // stands on the table until they are struck, or whenever the graphics card is away.
 import { reduced, coarse, ticker, loadThree, clamp, h } from '../core.js';
+import { hear } from '../sound.js';
 
 const FLICK = 4.6;            // how fast, in coin radii a second, an upward flick has to be to toss the coin
 
@@ -45,8 +46,8 @@ export default async function mount(section) {
   function pick(i, from = null) {
     if (!there) { later = [i, from]; return; }
     if (scene.held < 0) cameFrom = from;
+    hush();
     scene.pick(i);
-    if (!ring && !reduced()) bring().catch(() => {}); // so that the first toss rings on time
     facing = 1;
     const on = words.contains(document.activeElement) && document.activeElement;
     fill(i);
@@ -70,6 +71,7 @@ export default async function mount(section) {
     later = null;
     if (!scene || scene.held < 0) return;
     const back = cameFrom || buttons[scene.held], inside = words.contains(document.activeElement);
+    hush();
     scene.put();
     live.textContent = '';
     words.hidden = grip.hidden = true;
@@ -79,7 +81,9 @@ export default async function mount(section) {
     cameFrom = null;
   }
 
-  function tossed() {
+  function toss(speed) {
+    const turns = scene.toss(speed);
+    if (turns) { singing = true; hear('toss', { note: note(), turns, aloud: 6 }); }
     facing = 0;
     dispatchEvent(new CustomEvent('note', { detail: { kind: 'coin.toss', coin: items[scene.held].dataset.coin } }));
   }
@@ -88,7 +92,7 @@ export default async function mount(section) {
 
   const actions = {
     turn: () => scene.turnOver(),
-    toss: () => { scene.toss(); sound(1); tossed(); },
+    toss: () => toss(),
     back: () => walk(-1),
     next: () => walk(1),
     put,
@@ -110,14 +114,15 @@ export default async function mount(section) {
 
   /* ---------- sound ---------- */
 
-  let ring = null;
-  const bring = () => import('../coins/ring.js').then((m) => { ring = m.ring; });
-  function sound(strength, damped = false) {
-    if (reduced()) return;
-    const note = 2150 + (scene.held % 4) * 110;
-    if (ring) ring(strength, { damped, note });
-    else bring().then(() => ring(strength, { damped, note })).catch(() => {});
+  let singing = false;                       // a tossed coin that does not lie still yet
+  const note = () => [2960, 3520, 2637, 3951][scene.held % 4];
+  // It is down. A blow comes back with 0.36 of its speed, and one below 1.5 is none any more (js/coins/hand.js): from there on it rattles.
+  function hit(strength) {
+    if (!singing) return;
+    singing = strength * 9 * 0.36 > 1.5;
+    hear('drop', { note: note(), strength, last: !singing, aloud: singing ? 6 : 1.2 });
   }
+  function hush() { if (singing) hear('hush', { aloud: 0.2 }); singing = false; }
 
   /* ---------- hands ---------- */
 
@@ -165,6 +170,7 @@ export default async function mount(section) {
       grip.setPointerCapture(id);
       trail.length = 0;
       trail.push([e.clientX, e.clientY, e.timeStamp]);
+      hush();
       scene.grab();
       e.preventDefault();
     });
@@ -181,7 +187,7 @@ export default async function mount(section) {
       const recent = trail.filter((p) => e.timeStamp - p[2] < 90), a = recent[0], b = recent[recent.length - 1];
       const dt = a && b[2] > a[2] ? (b[2] - a[2]) / 1000 : 0;
       const vx = dt ? (b[0] - a[0]) / dt : 0, vy = dt ? (b[1] - a[1]) / dt : 0;
-      if (-vy > FLICK * scene.hold.r && -vy > 1.6 * Math.abs(vx)) { scene.toss(-vy); sound(1); tossed(); }
+      if (-vy > FLICK * scene.hold.r && -vy > 1.6 * Math.abs(vx)) toss(-vy);
       else scene.release(vx, vy);
     };
     on(grip, 'pointerup', drop);
@@ -280,7 +286,7 @@ export default async function mount(section) {
     await loadFonts();
     scene = await createScene(THREE, canvas, gl, {
       calm: reduced(), size: measure(),
-      onLand: (strength) => sound(strength * 0.5, true),
+      onLand: hit,
       onRest: tellSide,
       onLost: () => { sleep(); hope(); },
       onBack: () => { clearInterval(patience); wake().catch(give); },

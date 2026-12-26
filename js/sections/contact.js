@@ -4,6 +4,7 @@ import { clamp, coarse, damp, h, incident, reduced, ticker } from '../core.js';
 import { makeHunt } from '../city/hunt.js';
 import { HALF } from '../city/pace.js';
 import { getWorld } from '../city/world.js';
+import { hear } from '../sound.js';
 
 export default async function mount(section) {
   const $ = (q) => section.querySelector(q);
@@ -96,6 +97,8 @@ function leftOpen(section, world) {
     lead.style.minHeight = `${lead.getBoundingClientRect().height}px`; // the address under it stays where it is, and so does the city
     copy.style.minWidth = `min(100%, ${copy.getBoundingClientRect().width}px)`;
     dispatchEvent(new CustomEvent('note', { detail: { kind: 'city.found', at: 'the_end' } }));
+    const { left, right } = dot.getBoundingClientRect();
+    hear('found', { where: (left + right) / innerWidth - 1 });
     incident.close();
   };
   const game = makeHunt(world), dot = h('button', { class: 'contact-open', type: 'button', hidden: true, 'aria-label': 'Isolate the machine that is still compromised', onclick: press }, h('i'), h('i'), h('b'));
@@ -152,7 +155,7 @@ function copyButton(link, button, said) {
       getSelection().selectAllChildren(link);
     }
     draw();
-    if (now === 1) dispatchEvent(new CustomEvent('note', { detail: { kind: 'mail.copy' } }));
+    if (now === 1) { dispatchEvent(new CustomEvent('note', { detail: { kind: 'mail.copy' } })); hear('copied'); }
     said.textContent = now === 1 ? 'Email address copied.' : 'The address is selected. Press copy.';
     clearTimeout(timer);
     timer = setTimeout(() => { now = 0; draw(); said.textContent = ''; }, 2400);

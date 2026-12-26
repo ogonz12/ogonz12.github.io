@@ -576,11 +576,12 @@ export async function createScene(THREE, canvas, gl, { calm: reduced = false, si
       hand.grab(); hand.drag(Math.PI / 1.15, 0); hand.release(0, 0);
       force = 2; wasMoving = hurry = true;               // it is over at once, so nothing else would draw it or say so
     },
-    // speed in pixels a second; the coin never leaves the picture
+    // speed in pixels a second; the coin never leaves the picture. -> how often a second its faces come round, 0 if it does not fly
     toss(speed = 1700) {
-      if (calm) return api.turnOver();
+      if (calm) { api.turnOver(); return 0; }
       const v = speed / hold.r;
       hand.toss(Math.min(hold.ceiling, 0.55 + v * 0.13), clamp(v * 0.7, 5, 9));
+      return Math.abs(hand.w[0]) / Math.PI;
     },
 
     // the entrance, once

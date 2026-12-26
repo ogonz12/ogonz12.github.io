@@ -7,7 +7,8 @@
 //   brute/panel.js    everything to read      brute/sound.js   everything to hear
 //
 // What is typed stays in this file's memory. It is never stored, sent, logged or put in the address.
-import { h, clamp, coarse, store } from '../core.js';
+import { h, clamp, coarse } from '../core.js';
+import { isMuted, mute } from '../sound.js';
 import * as brain from './brute/attack.js';
 import { createDoors } from './brute/doors.js';
 import { createFlat } from './brute/flat.js';
@@ -24,7 +25,7 @@ const ON = ICON('<path d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"
 export default async function mount(root, ctx) {
   const reduced = ctx.reduced(), quit = new AbortController(), listen = (to, type, run, more = {}) => to?.addEventListener(type, run, { signal: quit.signal, ...more });
   const phone = coarse() && Math.min(innerWidth, innerHeight) < 620;
-  let stage = null, show = null, raf = 0, last = 0, quiet = 0, dead = false, byHand = false, muted = store.get('brute.mute', false), W = 0, H = 0, keys = false, covered = 0, above = 0, first;
+  let stage = null, show = null, raf = 0, last = 0, quiet = 0, dead = false, byHand = false, muted = isMuted(), W = 0, H = 0, keys = false, covered = 0, above = 0, first;
   const ready = new Promise((go) => { first = go; }); // the first picture of the wall is on the screen
 
   /* ---------- what there is ---------- */
@@ -34,7 +35,7 @@ export default async function mount(root, ctx) {
   const wheels = createWheels({ order: brain.CHARS, reduced, onclick: (what, i) => sound[what]?.(i) });
   const doors = createDoors({ reduced, onsound: (what, i) => { if (what === 'main') sound.main(); else if (what === 'small') sound.small(i, clamp((stage?.plan.doors[i]?.x ?? 0) / (stage.plan.W / 2), -1, 1)); } });
   const live = h('p', { class: 'sr', role: 'status' });
-  const speaker = h('button', { class: 'bf-sound', type: 'button', onclick: () => { muted = !muted; store.set('brute.mute', muted); sound.mute(muted); speak(); if (!muted) sound.set(); } });
+  const speaker = h('button', { class: 'bf-sound', type: 'button', onclick: () => { mute(muted = !muted); sound.mute(muted); speak(); if (!muted) sound.set(); } });
   const speak = () => { speaker.innerHTML = muted ? OFF : ON; speaker.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off'); };
   speak();
 

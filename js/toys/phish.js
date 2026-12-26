@@ -6,6 +6,7 @@
 //   phish/camera.js    which part of it shows where                  gl, mesh, front, rooms, people, looks
 //   phish/flat.js      the building without WebGL                  phish/sound.js                      every sound
 import { store, ticker, clamp, coarse } from '../core.js';
+import { isMuted, mute } from '../sound.js';
 import * as mail from './phish/messages.js';
 import { createGame, ROUNDS } from './phish/rules.js';
 import { createUi } from './phish/ui.js';
@@ -19,7 +20,7 @@ const NOTE = 44; // what a note of two lines above a window takes on a narrow sc
 
 export default async function mount(root, ctx) {
   const still = () => ctx.reduced(), gone = new AbortController(), { signal } = gone;
-  let muted = store.get('phish.mute', false), box = { x: 0, y: 0, w: 1, h: 1, end: 1 }, size = [0, 0], side = false;
+  let muted = isMuted(), box = { x: 0, y: 0, w: 1, h: 1, end: 1 }, size = [0, 0], side = false;
 
   // The building can be exchanged while the game goes on: a phone may take the graphics memory away from a page at any time.
   let shown = null, tries = 0, over = false;
@@ -57,7 +58,7 @@ export default async function mount(root, ctx) {
   const ui = createUi(root, {
     company: mail.COMPANY, known: mail.KNOWN, still, claimed,
     onBook: () => sound.book(),
-    onSound: () => { muted = !muted; store.set('phish.mute', muted); sound.mute(muted); ui.sound(muted); if (!muted) sound.pick(); },
+    onSound: () => { mute(muted = !muted); sound.mute(muted); ui.sound(muted); if (!muted) sound.pick(); },
   });
   ui.sound(muted);
 

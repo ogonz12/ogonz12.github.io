@@ -10,6 +10,7 @@
 
 import { reduced, rng, clamp, lerp, ticker, onSize } from '../core.js';
 import { breathe, inPieces } from '../city/pace.js';
+import { hear } from '../sound.js';
 
 /* ================================================================== 1. ink, pen, decals */
 
@@ -749,12 +750,23 @@ function mountField(section) {
     tell();
   }
 
-  const later = (m, seconds, open) => { m.wait = Math.max(0.001, seconds); m.want = open; };
+  const later = (m, seconds, open, ...sound) => { m.wait = Math.max(0.001, seconds); m.want = open; m.sound = sound; };
+
+  // Heard are the ones that somebody has opened, never those that open by themselves. n: how high, see lid() in js/touches.js.
+  // gap: at least so many milliseconds after the last one, because 200 of them would be a noise, and 46 are a run.
+  let popped = 0;
+  function pop(m, n, loud, gap = 0) {
+    const t = performance.now();
+    if (t - popped < gap) return;
+    popped = t;
+    hear('lid', { n, loud, at: Math.random() * 0.016, where: 1.6 * m.x / W - 0.8 });
+  }
 
   // A click opens one and the shock runs outward, ring by ring, until it has found enough closed ones.
   function shock(from, budget = 23) {
     const seen = new Set([from]);
     let ring = [from], depth = 0;
+    pop(from, 0, from.open ? 0.8 : 1.3);
     from.open ? hop(from, 4.4) : (open(from, 6), budget--);
     while (ring.length && depth < 6 && budget > 0) {
       depth++;
@@ -763,7 +775,7 @@ function mountField(section) {
       for (const b of next) {
         if (b.open) { b.nudge = depth * 0.075; continue; }
         if (budget <= 0) break;
-        if (rand() < 1.05 - depth * 0.16) { later(b, depth * 0.08 + rand() * 0.04, true); budget--; }
+        if (rand() < 1.05 - depth * 0.16) { later(b, depth * 0.08 + rand() * 0.04, true, depth * 1.6 + (budget % 3), 0.8 - depth * 0.07); budget--; }
       }
       ring = next;
     }
@@ -779,20 +791,27 @@ function mountField(section) {
   function setAll(open) {
     const from = { x: W, y: H };
     touched = clock;
-    for (const m of machines) if (m.open !== open || m.wait) reduced() ? (open ? openQuiet(m) : shut(m)) : later(m, Math.hypot(m.x - from.x, m.y - from.y) / (W * 0.9) * 1.6 + rand() * 0.1, open);
+    for (const m of machines) {
+      if (m.open === open && !m.wait) continue;
+      if (reduced()) { open ? openQuiet(m) : shut(m); continue; }
+      const far = Math.hypot(m.x - from.x, m.y - from.y) / (W * 0.9), k = clamp(far / 1.1);
+      later(m, far * 1.6 + rand() * 0.1, open, Math.floor(k * 11), 0.55 + 0.3 * k, 35);
+    }
     if (reduced()) { tell(); if (open) finale(); }
   }
   const openQuiet = (m) => { settle(m, true); count = machines.reduce((n, k) => n + k.open, 0); dirty = true; };
 
   /* ---------- 200: they line up and spell what they were for ---------- */
 
+  let done = 0; // when the last one opened. The letters are played once, and not to somebody who comes back to them later
   function finale() {
     if (parade) return;
     parade = 1;
+    done = performance.now();
     touched = clock;
     say.textContent = `All ${TOTAL} machines are open. They line up and spell OSCP.`;
     tell();
-    if (reduced()) formUp(true);
+    if (reduced()) { formUp(true); hear('lined'); }
     else { beat = 0.75; }
   }
 
@@ -879,12 +898,17 @@ function mountField(section) {
     if (parade && (beat -= dt) < 0) {
       if (parade === 1) { for (const m of machines) hop(m, 6.4); parade = 1.5; beat = 0.62; }
       else if (parade === 1.5) formUp(false);
-      else { beat = 2.6; for (const m of machines) m.nudge = 0.001 + m.turn * 0.36; }
+      else {
+        beat = 2.6;
+        for (const m of machines) m.nudge = 0.001 + m.turn * 0.36;
+        if (performance.now() - done < 9000) hear('lined'); // in time with their hops
+        done = 0;
+      }
     }
 
     let moving = false;
     for (const m of machines) {
-      if (m.wait > 0 && (m.wait -= dt) <= 0) { m.wait = 0; m.want ? open(m) : shut(m); }
+      if (m.wait > 0 && (m.wait -= dt) <= 0) { m.wait = 0; if (m.want) { open(m); pop(m, ...m.sound); } else shut(m); }
       if (m.nudge > 0 && (m.nudge -= dt) <= 0) { m.nudge = 0; hop(m, 3); }
       if (m.gust > 0 && (m.gust -= dt) <= 0) { m.gust = 0; m.vsway += 1.5 + rand(); m.awake = true; }
       if (m.pop > 0) m.pop -= dt;
@@ -955,15 +979,18 @@ function mountField(section) {
     return best;
   }
 
+  let down = [0, 0]; // where the finger was put
   function sweep(e) {
     const [x, y] = at(e);
+    // To scroll is silent: when the page moves under a mouse that lies still, and when a finger goes up or down.
+    const byHand = e.pointerType === 'mouse' ? e.movementX || e.movementY : Math.abs(x - down[0]) > Math.abs(y - down[1]);
     if (lx === null) { lx = x; ly = y; }
     const dx = x - lx, dy = y - ly, n = Math.min(24, Math.ceil(Math.hypot(dx, dy) / (u * 0.6))) || 1;
     for (let i = 1; i <= n; i++) {
       const m = pick(lx + (dx * i) / n, ly + (dy * i) / n);
       if (!m) continue;
       touched = clock;
-      if (!m.open) { if (!m.wait || m.want) open(m, 4.6); }
+      if (!m.open) { if (!m.wait || m.want) { open(m, 4.6); if (byHand) pop(m, 9 * m.x / W, 0.6, 35); } }
       else if (Math.abs(dx) > 1 && !reduced()) { m.vsway = clamp(m.vsway + dx * 0.03, -5, 5); m.awake = true; }
     }
     canvas.style.cursor = pick(x, y) ? 'pointer' : '';
@@ -971,7 +998,7 @@ function mountField(section) {
   }
 
   canvas.addEventListener('pointermove', sweep);
-  canvas.addEventListener('pointerdown', (e) => { lx = null; if (e.pointerType !== 'mouse') touched = clock; });
+  canvas.addEventListener('pointerdown', (e) => { lx = null; down = at(e); if (e.pointerType !== 'mouse') touched = clock; });
   for (const type of ['pointerleave', 'pointercancel', 'pointerup']) canvas.addEventListener(type, (e) => { if (type !== 'pointerup' || e.pointerType !== 'mouse') lx = null; });
   canvas.addEventListener('click', (e) => { const m = pick(...at(e)); if (m) { touched = clock; shock(m); dispatchEvent(new CustomEvent('note', { detail: { kind: 'labs.open' } })); } });
   button.addEventListener('click', () => {
@@ -1002,7 +1029,7 @@ function castMachines() {
       const v = i % K.variants, flip = rand() < 0.5;
       out.push({
         ...parts(), kind, v, flip, tall: K.tall, lid: K.lid(v), pole: K.flag(v), at: null, near: [],
-        x: 0, y: 0, hx: 0, hy: 0, wait: 0, want: true, nudge: 0, gust: 0, pop: 0, guest: 0, trip: 0, hold: 0, hops: 1, turn: 0, fx: 0, fy: 0, gx: 0, gy: 0,
+        x: 0, y: 0, hx: 0, hy: 0, wait: 0, want: true, sound: null, nudge: 0, gust: 0, pop: 0, guest: 0, trip: 0, hold: 0, hops: 1, turn: 0, fx: 0, fy: 0, gx: 0, gy: 0,
       });
     }
   }
@@ -1387,7 +1414,7 @@ function mountPath(section) {
     met = true;
     pending = 0;
     goal = stepOf(k);
-    if (reduced()) { pawn.pos = goal; land(goal, true); placePawn(); draw(); }
+    if (reduced()) { goal === pawn.at ? land(goal, true) : tap(goal, 1, true); pawn.pos = goal; placePawn(); draw(); }
     follow(k);
   }
 
@@ -1420,6 +1447,15 @@ function mountPath(section) {
     dirty = true;
   }
 
+  // The same, and it is heard: wood on every tile, and the lid of the place it has reached.
+  function tap(i, loud = 1, quiet = false) {
+    const was = hop, where = side(pawn);
+    land(i, quiet);
+    hear('step', { where, loud });
+    if (hop > was) hear('lid', { n: 2 * hop, at: 0.03, where });
+  }
+  const side = (p) => 1.6 * sx(p.X, p.Y) / W - 0.8;
+
   function swing(p, open, quiet) {
     p.wait = 0;
     if (quiet) { settle(p, open); p.h = open ? HIGH : LOW; return; }
@@ -1437,6 +1473,7 @@ function mountPath(section) {
     Object.assign(glass, { on: true, away: false, down: false, z: 7, vz: -9 });
     if (reduced()) {
       Object.assign(glass, { z: 0, vz: 0, down: true });
+      hear('glass', { where: side(pawn) });
       for (const m of everyone) if (m.k !== 0) swing(m, false, true);
       show(hop);
       draw();
@@ -1449,7 +1486,11 @@ function mountPath(section) {
     glass.down = true;
     glass.ring = 0.26;
     pawn.vsq += 8;
-    for (const p of places) if (p.k) { p.wait = 0.08 + Math.max(0, hop - p.k) * 0.13; p.want = false; }
+    hear('glass', { where: side(pawn) });
+    for (const p of places) if (p.k) {
+      p.wait = 0.08 + Math.max(0, hop - p.k) * 0.13; p.want = false;
+      if (p.open) hear('shut', { at: p.wait, where: side(p), loud: 0.7 });
+    }
     for (const c of crowd) { c.wait = 0.05 + rand() * 0.35; c.want = false; }
     for (const m of everyone) { m.vz = Math.max(m.vz, 1.8); m.awake = true; }
     show(hop);
@@ -1550,17 +1591,21 @@ function mountPath(section) {
       pawn.pos += (nearestStep(x - grabX, y - grabY) - pawn.pos) * (1 - Math.exp(-16 * dt));
       pawn.lift += (0.42 - pawn.lift) * (1 - Math.exp(-18 * dt));
       const n = Math.round(pawn.pos);
-      if (n !== pawn.at) land(n);
+      if (n !== pawn.at) tap(n, 0.8);
       moving = true;
     } else if (pawn.pos !== goal && !glass.down) {
       const dir = Math.sign(goal - pawn.pos), far = Math.abs(goal - pawn.pos), pace = 1 / clamp(0.2 - far * 0.012, 0.055, 0.17);
       const from = dir > 0 ? Math.floor(pawn.pos + 1e-6) : Math.ceil(pawn.pos - 1e-6), to = from + dir;
       pawn.pos += dir * pace * dt;
-      if ((to - pawn.pos) * dir <= 0) { pawn.pos = to; pawn.vsq += 5; land(to); }
+      if ((to - pawn.pos) * dir <= 0) { pawn.pos = to; pawn.vsq += 5; tap(to, clamp(0.4 + 3.6 / pace)); } // softer when it runs
       const f = Math.abs(pawn.pos - from);
       pawn.lift = f > 0 && f < 1 ? Math.sin(f * Math.PI) * 0.62 : 0;
       moving = true;
-    } else if (pawn.lift > 0) { pawn.lift = Math.max(0, pawn.lift - 5 * dt); if (!pawn.lift) pawn.vsq += 5; moving = true; }
+    } else if (pawn.lift > 0) {
+      pawn.lift = Math.max(0, pawn.lift - 5 * dt);
+      if (!pawn.lift) { pawn.vsq += 5; if (!pawn.hopUp) hear('step', { where: side(pawn) }); } // out of somebody's hand
+      moving = true;
+    }
     else if (pending && hop === pending) { pending = 0; trap(); }
     else if (!met && (idle -= dt) < 0) { idle = 2.8; pawn.vsq += 6; pawn.hopUp = 0.0001; } // "pick me up"
 
@@ -1739,7 +1784,7 @@ function mountPath(section) {
     for (let k = 0; k < 5; k++) if (Math.abs(stepOf(k) - pawn.pos) < Math.abs(stepOf(best) - pawn.pos)) best = k;
     goal = stepOf(best);
     dispatchEvent(new CustomEvent('note', { detail: { kind: 'labs.hop', to: best } }));
-    if (reduced()) { pawn.pos = goal; pawn.lift = 0; land(goal, true); placePawn(); draw(); }
+    if (reduced()) { pawn.pos = goal; pawn.lift = 0; tap(goal, 1, true); placePawn(); draw(); }
   };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(type, drop);
   handle.addEventListener('keydown', (e) => {

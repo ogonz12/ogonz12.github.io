@@ -4,6 +4,7 @@ import { clamp, coarse, damp, flags, h, incident, lerp, reduced, smooth, ticker 
 import { makeHunt } from '../city/hunt.js';
 import { HALF, quiet } from '../city/pace.js';
 import { getWorld } from '../city/world.js';
+import { hear } from '../sound.js';
 
 const INTRO = 1.4; // seconds from dark city to everything on. The name is lit from the start: it was there before the city
 const FLAG = 'OG{look_closer}';
@@ -162,6 +163,7 @@ export default async function mount(section) {
     mode = 'found';
     incident.close();
     settle();
+    if (byVisitor) hear('found', { where: 2 * aim.x / W - 1 });
     draw();
     card.hidden = false;
     section.classList.add('has-card');

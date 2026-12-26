@@ -3,7 +3,7 @@
 // Every one of them is a real idea from security that you can play.
 // files: what a game needs besides its own file, so that all of them can be asked for at once. One that is
 // missing here is still found, only later.
-// sound: under this name a visitor's choice to mute a game is kept. A game without it makes no sound.
+// sound: it plays some, and has the page's switch for it (js/sound.js).
 
 export const TOYS = [
   {
@@ -12,7 +12,7 @@ export const TOYS = [
     name: 'Phish',
     blurb: 'You are the last look before the inbox. Some of these emails are bait.',
     how: 'Lift a part to see what is under it. Then deliver the email or report it.',
-    sound: 'phish.mute',
+    sound: true,
   },
   {
     id: 'brute',
@@ -20,7 +20,7 @@ export const TOYS = [
     name: 'Brute Force',
     blurb: 'Make up a password. It tries to break it, for real, in your browser.',
     how: 'Make up a password and press Enter. It never leaves your browser.',
-    sound: 'brute.mute',
+    sound: true,
   },
   {
     id: 'shell',
