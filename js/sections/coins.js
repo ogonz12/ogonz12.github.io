@@ -46,6 +46,7 @@ export default async function mount(section) {
     if (!there) { later = [i, from]; return; }
     if (scene.held < 0) cameFrom = from;
     scene.pick(i);
+    if (!ring && !reduced()) bring().catch(() => {}); // so that the first toss rings on time
     facing = 1;
     const on = words.contains(document.activeElement) && document.activeElement;
     fill(i);
@@ -110,11 +111,12 @@ export default async function mount(section) {
   /* ---------- sound ---------- */
 
   let ring = null;
+  const bring = () => import('../coins/ring.js').then((m) => { ring = m.ring; });
   function sound(strength, damped = false) {
     if (reduced()) return;
     const note = 2150 + (scene.held % 4) * 110;
     if (ring) ring(strength, { damped, note });
-    else import('../coins/ring.js').then((m) => { ring = m.ring; ring(strength, { damped, note }); }).catch(() => {});
+    else bring().then(() => ring(strength, { damped, note })).catch(() => {});
   }
 
   /* ---------- hands ---------- */

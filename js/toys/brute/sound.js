@@ -4,14 +4,14 @@ import { clamp } from '../../core.js';
 
 const NAMES = ['tick', 'set', 'snap', 'land', 'latch', 'main', 'small', 'shut', 'rattle', 'home', 'held'];
 
-// audio(): the audio context of the page. It may still be asleep, a tap wakes it up.
+// audio(): the audio context of the page. It may still be asleep, a tap wakes it up. audio(false): nothing to hear for now.
 export function createSound(audio) {
   let rig = null, muted = false, over = false;
   const wake = () => { if (over) return null; try { const ac = audio(); rig ??= build(ac); return ac; } catch { over = true; return null; } }; // no sound here: play on in silence
   const level = () => rig?.level(muted || document.hidden ? 0 : 0.8);
   document.addEventListener('visibilitychange', level);
   const sound = {
-    mute(yes) { muted = yes; level(); },
+    mute(yes) { muted = yes; level(); if (yes) audio(false); },
     // guesses per second: the pitch follows the true speed. 0 for silence: the wheels run down in so many seconds
     whirr(rate, down) { if (!rate) rig?.whirr(0, down); else if (!muted && !document.hidden) { if (!rig) wake(); rig?.whirr(rate); } },
     destroy() { over = true; document.removeEventListener('visibilitychange', level); rig?.close(); rig = null; },

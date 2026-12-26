@@ -9,7 +9,7 @@ const pitch = (n, root = 220) => root * 2 ** (Math.floor(n / 5) + STEPS[((n % 5)
 
 const NAMES = ['round', 'land', 'peel', 'fold', 'arrive', 'good', 'click', 'lost', 'file', 'book', 'pick', 'pin', 'wrong', 'right', 'half', 'copy', 'stack', 'back', 'end', 'taken'];
 
-// audio(): the audio context of the page. It may still be asleep, a tap wakes it up.
+// audio(): the audio context of the page. It may still be asleep, a tap wakes it up. audio(false): nothing to hear for now.
 export function createSound(audio) {
   let rig = null, muted = false, over = false, uneasy = 0;
   const wake = () => {
@@ -20,8 +20,8 @@ export function createSound(audio) {
   const hidden = () => level();
   document.addEventListener('visibilitychange', hidden);
   const sound = {
-    wake() { if (wake()) { level(); rig.unease(uneasy); } },
-    mute(yes) { muted = yes; level(); },
+    wake() { if (!muted && wake()) { level(); rig.unease(uneasy); } },
+    mute(yes) { muted = yes; level(); if (yes) audio(false); },
     // how many windows are lost: a low hum that does not agree with itself
     unease(n) { uneasy = n; rig?.unease(n); },
     destroy() { over = true; document.removeEventListener('visibilitychange', hidden); rig?.close(); rig = null; },

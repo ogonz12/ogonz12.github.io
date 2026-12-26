@@ -1,9 +1,9 @@
 // The full-screen stage that toys open into.
-import { goOnFrom, h, hold, reduced } from './core.js';
+import { goOnFrom, h, hold, reduced, store } from './core.js';
 import { TOYS } from './toys/index.js';
 
 let open = null; // { toy, api, el, card }
-let actx = null;
+let actx = null, kind = 'auto', rest = 0, seen = [0, 0];
 
 // Is some of it between these two heights of the screen?
 const over = (n, from = 0, to = innerHeight) => { const r = n.getBoundingClientRect(); return r.bottom > from && r.top < to; };
@@ -14,14 +14,35 @@ function staged(on) {
   dispatchEvent(new Event('stagechange'));
 }
 
-// One shared AudioContext. Safari only lets it play if it is woken in a click itself, not in something the click has started.
-export function audio() {
-  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+// One shared AudioContext for the games. An iPhone has two rules of its own:
+// 1. On silent it mutes what a page plays, unless the page says that this is what somebody came for, as with a film. An open game says so.
+//    The music of other apps stops for it, so the game takes it back as soon as it is muted or closed.
+// 2. Sound starts only in a click, by a key or at the end of a touch, not when the finger goes down. The older ones do not even count what
+//    a click has started. So the press on the card wakes it, and every press in the game looks whether it is still awake.
+function session(type) {
+  if (!navigator.audioSession || type === kind) return;
+  kind = type;
+  try { navigator.audioSession.type = type; } catch { /* then the switch decides */ }
+}
+export function audio(on = true) {
+  session(on ? 'playback' : 'auto');
+  clearTimeout(rest);
+  if (!on) { rest = setTimeout(() => actx?.suspend().catch(() => {}), 300); return actx; } // not before the last sound has faded
+  actx ??= new (window.AudioContext || window.webkitAudioContext)();
   if (actx.state !== 'running') actx.resume().catch(() => {}); // suspended, or on iOS after a call: interrupted
   return actx;
 }
+const loud = () => open?.toy.sound && !store.get(open.toy.sound, false);
+for (const press of ['touchend', 'click', 'keydown']) {
+  addEventListener(press, () => {
+    if (!loud()) return;
+    const { state, currentTime: clock } = audio(), now = performance.now();
+    // Back from another app, an iPhone may say that it is running while its clock stands still. Then only a pause helps.
+    if (now - seen[0] > 600) { if (state === 'running' && clock === seen[1]) actx.suspend().then(() => actx.resume()).catch(() => {}); seen = [now, clock]; }
+  }, { capture: true, passive: true });
+}
 // While the tab is in the background a game holds its breath: the clock of the sound stands still.
-document.addEventListener('visibilitychange', () => { if (open && actx) (document.hidden ? actx.suspend() : actx.resume()).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!open || !actx) return; if (document.hidden) actx.suspend().catch(() => {}); else if (loud()) audio(); });
 
 function css(id) {
   const href = `css/toys/${id}.css`;
@@ -80,6 +101,7 @@ export async function openToy(id, from = null) {
       vt.ready.catch(() => {});
     } else show();
   });
+  if (loud()) audio(); else if (actx) audio(false); // still in the press on the card
 
   there.then(() => setTimeout(fetchFiles, 0, toy));
 
@@ -130,7 +152,7 @@ function shut({ el, api, toy, card }, atOnce) {
     const middle = innerHeight / 2, here = card || [...document.querySelectorAll('main > section')].find((s) => over(s, middle, middle));
     if (card) card.focus({ preventScroll: true });
     else if (here) goOnFrom(here);
-    if (actx?.state === 'running') actx.suspend().catch(() => {});
+    if (actx) audio(false);
   };
   if (atOnce) return done();
   el.classList.add('leaving');
