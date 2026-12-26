@@ -1,0 +1,127 @@
+/* Certifications: eight coins on a white table, and the same eight as a plain list. */
+
+#coins { overflow-x: clip; }
+#coins { scroll-margin-top: calc(12px - clamp(88px, 11vw, 176px)); } /* arriving by link, the headline lands 96px down whatever the padding is, so more of the coins is on the screen */
+#coins .head { margin-bottom: 0; }
+#coins .head .d2 { max-width: 12em; }
+
+/* ---------- the table ---------- */
+
+/* Everything on it is positioned by js/sections/coins.js, which sets --x, --y and --r (the coin in your hand). */
+#coins .table { position: relative; touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+/* With a script the table has its full height from the first paint, and keeps it: nothing moves when the coins arrive, or when
+   there is no WebGL and the photo stays. Without a script it is as high as the photo. */
+.js #coins .table { height: clamp(520px, 43vw, 690px); }
+#coins .table.can-pick { cursor: pointer; }
+#coins canvas { position: absolute; left: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+#coins.live canvas { opacity: 1; }
+#coins picture { display: contents; }
+/* The photo is as large as the coins that take its place, and stands where they stand: js/sections/coins.js frames them.
+   The middle of the group is 46.7 percent down, on the photos for narrower windows 47.2. */
+#coins .still { width: 100%; max-width: 1596px; height: auto; margin-inline: auto; transition: opacity 0.4s; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 97%, transparent); }
+.js #coins .still { position: absolute; inset: 50% 0 auto; transform: translateY(-46.7%); }
+#coins.live .still { opacity: 0; pointer-events: none; }
+
+/* What the hand holds on to. It sits over the held coin and is the only thing that takes a drag away from the page. */
+#coins .grip {
+  position: absolute; z-index: 3; left: calc(var(--x) - var(--r)); top: calc(var(--y) - var(--r));
+  width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; touch-action: none; cursor: grab;
+}
+#coins .grip:active { cursor: grabbing; }
+
+/* However long the text is, the buttons stay where they are, so that one can walk through the coins without looking for them.
+   Here the text ends above them, and is on average as high as the coin; in narrower windows it stands in the middle of its room. */
+#coins .words { position: absolute; z-index: 4; left: 56%; bottom: calc(50% - 184px); width: min(36%, 460px); }
+#coins .words .name { font-size: clamp(28px, 3.1vw, 46px); line-height: 1.04; font-weight: 640; font-stretch: 125%; letter-spacing: -0.032em; text-wrap: balance; outline: none; }
+#coins .words .long, #coins .words .by { margin-top: 14px; font-size: 17px; line-height: 1.4; font-weight: 560; text-wrap: balance; }
+#coins .words .long + .by { margin-top: 2px; }
+#coins .words .long[hidden] + .by { margin-top: 14px; }
+#coins .words .what { margin-top: 14px; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.45; text-wrap: pretty; user-select: text; -webkit-user-select: text; }
+#coins .words .row { margin-top: 26px; }
+#coins .words .walk { margin-top: 12px; gap: 6px; }
+#coins .words .btn.ghost { box-shadow: inset 0 0 0 1.5px rgba(5, 23, 28, 0.36); }
+@media (hover: hover) { #coins .words .btn.ghost:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
+#coins .words .hint { margin-top: 14px; color: #33525a; }
+#coins .step { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; transition: background-color 0.2s; }
+#coins .step svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#coins .step:first-child { margin-left: -18px; }
+@media (hover: hover) { #coins .step:hover { background: rgba(5, 23, 28, 0.08); } }
+#coins .putback { min-height: 48px; padding: 0 12px; font-weight: 560; font-size: 16px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+@media (hover: hover) { #coins .putback:hover { text-decoration-thickness: 2px; } }
+
+/* the words arrive just after the coin does */
+#coins .words > * { animation: coins-in 0.6s var(--ease) both; }
+#coins .words > :nth-child(1) { animation-delay: 0.22s; }
+#coins .words > :nth-child(2) { animation-delay: 0.27s; }
+#coins .words > :nth-child(3) { animation-delay: 0.27s; }
+#coins .words > :nth-child(4) { animation-delay: 0.32s; }
+#coins .words > :nth-child(n + 5) { animation-delay: 0.4s; }
+@keyframes coins-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* ---------- the list ---------- */
+
+#coins .list { position: relative; display: grid; grid-template-columns: 1fr 1fr calc(50% - clamp(12px, 1.4vw, 20px)); gap: 56px clamp(24px, 2.8vw, 40px); margin-top: clamp(20px, 3vw, 48px); }
+#coins .group h3 { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+/* a coin seen from far away: a metal rim around its enamel */
+#coins .group h3::before {
+  content: ''; width: 24px; height: 24px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.5), transparent 46%) padding-box, var(--enamel) padding-box, linear-gradient(135deg, #fdfcfa, #a9a7a1 52%, #6f6e6a) border-box;
+  border: 3.5px solid transparent; box-shadow: 0 1.5px 2.5px rgba(5, 23, 28, 0.35);
+}
+#coins .attack h3::before { --enamel: linear-gradient(#e8391c, #e8391c); }
+#coins .defend h3::before { --enamel: linear-gradient(#1f8a8f, #1f8a8f); }
+#coins .base h3::before { --enamel: linear-gradient(90deg, #14485a 50%, #8d9294 50%); }
+#coins .group { display: grid; grid-template-rows: auto 1fr; }
+#coins .group ul { display: grid; grid-auto-rows: 1fr; gap: 0 clamp(24px, 2.8vw, 40px); margin-top: 18px; }
+#coins .base ul { grid-template-columns: 1fr 1fr; }
+#coins .list li { position: relative; padding: 20px 0 30px; border-top: 1px solid var(--line); }
+#coins .list h4 { font-size: min(26px, 2.24vw); line-height: 1.1; font-weight: 640; font-stretch: 125%; letter-spacing: -0.03em; } /* so that the longest name fits into the narrowest of four columns */
+/* at least 44px to hit: the padding is taken back by the margin, so the name stays where it is */
+#coins .list h4 button { text-decoration-color: transparent; font-weight: inherit; font-stretch: inherit; text-align: left; cursor: inherit; min-width: 46px; padding-block: calc((46px - 1.1em) / 2); margin-block: calc((1.1em - 46px) / 2); }
+#coins .list .full { margin-top: 10px; font-size: 16px; line-height: 1.35; font-weight: 560; text-wrap: balance; }
+#coins .list .by { font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+#coins .list .what { margin-top: 10px; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+
+/* once there are coins to pick up, the whole entry is the button */
+#coins.live .list li { cursor: pointer; }
+#coins.live .list h4 button::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+#coins.live .list h4 button { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 0.14em; transition: text-decoration-color 0.2s; }
+#coins .list li.held h4 button { text-decoration-color: currentColor; }
+@media (hover: hover) { #coins.live .list li:hover h4 button { text-decoration-color: currentColor; } }
+#coins .list h4 button:focus-visible { outline: none; }
+#coins .list h4 button:focus-visible::after { outline: 3px solid var(--ink); outline-offset: -1px; content: ''; position: absolute; inset: 0 -10px; border-radius: 10px; }
+
+/* ---------- narrower ---------- */
+
+@media (max-width: 1100px) {
+  #coins .list { grid-template-columns: 1fr 1fr; }
+  #coins .list h4 { font-size: 26px; }
+  #coins .base { grid-column: 1 / -1; }
+}
+@media (max-width: 899px) {
+  .js #coins .table { height: 740px; }
+  #coins .still { max-width: none; height: min(784px, 109.9vw); object-fit: cover; -webkit-mask-image: none; mask-image: none; }
+  .js #coins .still { transform: translateY(-47.2%); }
+  #coins .words { display: flex; flex-direction: column; left: 0; right: 0; top: calc(var(--y) + var(--r) + 34px); bottom: auto; width: auto; min-height: 351px; max-width: 560px; margin-inline: auto; padding-inline: var(--gutter); text-align: center; }
+  #coins .words .name { font-size: 32px; margin-top: auto; }
+  #coins .words .what { margin-bottom: auto; }
+  #coins .words .row { justify-content: center; margin-top: 20px; }
+  #coins .words .walk { margin-top: 8px; }
+  #coins .step:first-child { margin-left: -7px; }
+}
+@media (max-width: 559px) {
+  .js #coins .table { height: 730px; margin-top: 12px; }
+  #coins .still { height: min(774px, 221.5vw); }
+  #coins .words { min-height: 323px; }
+  #coins .words .name { font-size: 25px; line-height: 1.08; }
+  #coins .words .long, #coins .words .long[hidden] + .by { margin-top: 8px; font-size: 16px; }
+  #coins .words .by { font-size: 16px; }
+  #coins .words .what { margin-top: 8px; font-size: 16px; line-height: 1.42; }
+  #coins .words .row { margin-top: 16px; }
+  #coins .words .walk { margin-top: 4px; }
+  #coins .words .hint { margin-top: 4px; font-size: 13.5px; }
+  #coins .list { grid-template-columns: 1fr; gap: 40px; }
+  #coins .group ul { grid-auto-rows: auto; }
+  #coins .base ul { grid-template-columns: 1fr; }
+  #coins .list li { padding: 18px 0 22px; }
+}

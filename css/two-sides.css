@@ -1,0 +1,231 @@
+/* Two sides: one intrusion, five moves, seen by the defender and by the attacker.
+   Part 1 is the plain reading version (no script). Part 2, under .live, lays the same elements out
+   as a stage. The script measures the stage and sets the --variables on .board. */
+
+#two-sides { overflow-x: clip; }
+
+/* ---------- head ---------- */
+
+@media (min-width: 900px) {
+  #two-sides .head { grid-template-columns: minmax(0, 1fr) auto; column-gap: 40px; align-items: end; }
+  #two-sides .head .d2 { grid-column: 1 / -1; }
+}
+#two-sides .head { margin-bottom: clamp(24px, 3vw, 44px); }
+#two-sides .lead { max-width: 33em; }
+
+/* Defender | Attacker. The thumb turns vermilion only on the attacker's side: that is what the colour means here. */
+#two-sides .flip {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; justify-self: start;
+  padding: 5px; border-radius: 999px; background: var(--panel-2);
+}
+#two-sides .flip::before {
+  content: ""; position: absolute; inset: 5px 50% 5px 5px; border-radius: 999px; background: var(--ink);
+  transition: transform 0.6s var(--ease), background-color 0.35s;
+}
+#two-sides .flip[data-on="att"]::before { transform: translateX(100%); background: var(--signal); }
+#two-sides .flip button {
+  position: relative; min-height: 46px; padding: 0 26px; border-radius: 999px;
+  font-size: 16px; font-weight: 580; letter-spacing: -0.01em; color: var(--ink); transition: color 0.3s;
+}
+#two-sides .flip button[aria-pressed="true"] { color: var(--petrol); }
+#two-sides .flip button:focus-visible { outline-color: var(--ink); border-radius: 999px; } /* the label of the pressed one is as dark as the page */
+
+/* ---------- 1. the plain version ---------- */
+
+/* Five moves in a row, both sides of each one under the other. It is about as tall as the stage that replaces it,
+   so the page does not jump when the script arrives. */
+#two-sides .moves {
+  --side: max(var(--gutter), calc(50% - 620px));
+  display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; grid-auto-columns: min(340px, 84vw); gap: 14px 24px;
+  overflow-x: auto; scroll-snap-type: x proximity; padding: 0 var(--side) 14px; scroll-padding-inline: var(--side);
+}
+#two-sides .move { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; scroll-snap-align: start; }
+#two-sides .side { border-radius: var(--r-m); padding: 20px; }
+#two-sides .side.def { background: var(--panel); }
+#two-sides .side.att { background: var(--signal); color: var(--petrol); }
+#two-sides .col { display: grid; gap: 10px; }
+#two-sides .who { font-size: 14px; font-weight: 560; opacity: 0.86; }
+#two-sides .fix { padding: 8px 20px; }
+#two-sides .fix ul { display: grid; gap: 8px; margin-top: 10px; }
+
+/* Until the script has built the stage its place is kept, so that nothing below moves when it arrives: twice the radius of
+   the lens (--r), and what stands under it, by width. The script measures all of it exactly. Nothing in here may hold the
+   page (overflow-anchor): it all goes somewhere else, and the browser would scroll after it. */
+.js #two-sides:not(.plain):not(.live) .board { --r: clamp(112px, 34.5vw, 160px); --under: 729px; height: calc(2 * var(--r) + var(--under)); overflow: hidden; overflow-anchor: none; visibility: hidden; }
+.js #two-sides:not(.plain):not(.live) .flip { display: grid !important; visibility: hidden; }
+@media (min-width: 364px) { .js #two-sides:not(.plain):not(.live) .board { --under: 707.6px; } }
+@media (min-width: 367px) { .js #two-sides:not(.plain):not(.live) .board { --under: 691px; } }
+@media (min-width: 401px) { .js #two-sides:not(.plain):not(.live) .board { --under: 688px; } }
+@media (min-width: 404px) { .js #two-sides:not(.plain):not(.live) .board { --under: 662px; } }
+@media (min-width: 409px) { .js #two-sides:not(.plain):not(.live) .board { --under: 639.5px; } }
+@media (min-width: 470px) { .js #two-sides:not(.plain):not(.live) .board { --under: 616px; } }
+@media (min-width: 620px) { .js #two-sides:not(.plain):not(.live) .board { --r: min(180px, 4vw + 130px); --under: 710px; } }
+@media (min-width: 635px) { .js #two-sides:not(.plain):not(.live) .board { --under: 687px; } }
+@media (min-width: 802px) { .js #two-sides:not(.plain):not(.live) .board { --under: calc(637px + clamp(26px, 3vw, 44px)); } }
+@media (min-width: 960px) { .js #two-sides:not(.plain):not(.live) .board { --under: calc(8.4vw + 585px); } }
+@media (min-width: 1101px) { .js #two-sides:not(.plain):not(.live) .board { --under: calc(528px + 3vw + 3.9 * 1.72vw); } }
+@media (min-width: 1250px) { .js #two-sides:not(.plain):not(.live) .board { --r: min(178px, max(13.2vw - 18px, 50vw - 514px)); --under: min(363.5px + 21.66vw, 524.4px + 9.71vw); } }
+@media (min-width: 1400px) { .js #two-sides:not(.plain):not(.live) .board { --under: calc(524px + min(3vw, 44px) + 5.2 * min(1.72vw, 25px)); } }
+
+/* ---------- the words, in both versions ---------- */
+
+/* What the tools recorded: calm, wide, exact. Vermilion marks the part that gives it away. */
+#two-sides .when { display: flex; align-items: baseline; gap: 10px; }
+#two-sides .when .num { font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 640; font-stretch: 112.5%; letter-spacing: -0.01em; }
+#two-sides .when .mono { color: var(--ink-2); line-height: 1.2; }
+#two-sides .what { font-family: "Mona Sans Headline", var(--sans); font-size: 22px; line-height: 1.14; font-weight: 620; font-stretch: 112.5%; letter-spacing: -0.02em; text-wrap: balance; }
+#two-sides .log { color: var(--ink-2); font-size: clamp(13px, calc(var(--w, 260px) / 16.2), 14.5px); font-stretch: 75%; line-height: 1.55; overflow-wrap: anywhere; }
+#two-sides .log i { font-style: normal; color: var(--lagoon-2); }
+#two-sides .log mark { background: none; color: var(--wrong); }
+#two-sides .log .whole { display: inline-block; max-width: 100%; } /* in one piece as long as it fits: Firefox breaks a path after "C:" and between two backslashes */
+#two-sides .tech { font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+#two-sides .tech b { font-weight: 640; color: var(--ink); }
+#two-sides .tell { font-size: min(15.5px, calc(var(--w, 260px) / 14.25)); line-height: 1.42; text-wrap: balance; } /* three lines in the narrowest column too */
+
+/* What the attacker thought: narrow, heavy, loud. */
+#two-sides .says { hanging-punctuation: first last; font-stretch: 75%; font-weight: 840; font-size: 41px; line-height: 0.97; letter-spacing: -0.022em; }
+#two-sides .typed { font-stretch: 75%; font-weight: 560; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; text-wrap: balance; }
+#two-sides .typed s { text-decoration-thickness: 2px; }
+#two-sides .clock { font-weight: 620; font-size: 16px; }
+
+/* ---------- 2. the stage ---------- */
+
+#two-sides.live .board { --pan: 0px; display: grid; grid-template: "stage" var(--h, 690px) "steps" auto "fix" auto / 100%; }
+#two-sides.live .moves, #two-sides.live .move { display: contents; }
+/* Still there for screen readers. The step buttons and the picture say it to everyone else. */
+#two-sides.live .name, #two-sides.live .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Every side element fills the stage, so one clip-path in stage coordinates fits them all. */
+#two-sides.live .side { grid-area: stage; position: relative; border-radius: 0; padding: 0; background: none; pointer-events: none; clip-path: circle(0 at 0 0); }
+#two-sides.live .field.def { background: linear-gradient(180deg, var(--petrol) 0%, #0a2830 30%, #0a2830 52%, var(--petrol) 100%); }
+#two-sides.live .field.att { background: var(--signal); }
+#two-sides.live .field canvas { position: absolute; left: 0; top: 0; }
+
+/* The side in view is whole. While the stage turns, the new side opens on top as a growing circle. */
+#two-sides.live [data-base="def"] .side.def, #two-sides.live [data-base="att"] .side.att, #two-sides.live .turning .side { clip-path: none; }
+#two-sides.live .turning[data-base="def"] .side.def, #two-sides.live .turning[data-base="att"] .side.att { z-index: 1; clip-path: var(--open); }
+
+#two-sides.live .col {
+  position: absolute; top: 0; left: 0; width: var(--w); height: 100%; display: block;
+  transform: translate3d(calc(var(--x0) + var(--i) * var(--pitch) - var(--pan)), 0, 0);
+}
+/* The script measures the words as soon as it has moved them, so they may never ease into place. (Under reduced motion
+   base.css gives every element a very short transition.) */
+#two-sides.live .col, #two-sides.live .col *, #two-sides.live .steps { transition: none !important; }
+#two-sides.live .def .col { top: var(--text); height: auto; }
+/* The move under the lens steps forward. Evidence never dims. */
+#two-sides.live .def .when, #two-sides.live .def .what, #two-sides.live .def .tell { opacity: 0.76; transition: opacity 0.4s !important; }
+#two-sides.live .now .when, #two-sides.live .now .what, #two-sides.live .now .tell { opacity: 1; }
+#two-sides.live .what { margin-top: 7px; }
+#two-sides.live .log { margin-top: 11px; min-height: 6.2em; }
+#two-sides.live .tell { margin-top: 7px; }
+#two-sides.live .tech { margin-top: 9px; }
+
+/* What the lens shows of it is centred, because the lens is round. The script sets data-print while it prints that. */
+#two-sides.live [data-print="def"] .def .col { text-align: center; }
+#two-sides.live [data-print="def"] .when { justify-content: center; }
+#two-sides.live [data-print="def"] .log { width: fit-content; max-width: 224px; min-height: 0; margin-inline: auto; font-size: 13px; text-align: left; }
+/* On a wide stage the lens rests on these words. They stand in its middle and get smaller with it, so there is air on every
+   side. The sentence waits just below the glass: whoever moves the lens down can read it. */
+#two-sides.live [data-print="def"]:not(.phone) .def .col { top: var(--low); translate: 0 -50%; padding-inline: calc((var(--w) - 216px * var(--u)) / 2); }
+#two-sides.live [data-print="def"]:not(.phone) .num { font-size: calc(16px * var(--u)); }
+#two-sides.live [data-print="def"]:not(.phone) .when .mono { font-size: calc(12.5px * var(--u)); }
+#two-sides.live [data-print="def"]:not(.phone) .what { margin-top: calc(6px * var(--u)); font-size: calc(20px * var(--u)); }
+#two-sides.live [data-print="def"]:not(.phone) .log { max-width: none; margin-top: calc(9px * var(--u)); font-size: calc(12.5px * var(--u)); line-height: 1.5; }
+#two-sides.live [data-print="def"]:not(.phone) .tech { margin-top: calc(8px * var(--u)); font-size: calc(13px * var(--u)); line-height: 1.3; }
+#two-sides.live [data-print="def"]:not(.phone) .tell { position: absolute; inset: calc(50% + 172px * var(--u)) 0 auto; margin: 0; }
+
+#two-sides.live .att .col { text-align: center; }
+#two-sides.live .says { position: absolute; inset: calc(var(--trace) + 40px * var(--u)) -20px auto; font-size: calc(39px * var(--u)); }
+#two-sides.live .typed { position: absolute; inset: calc(var(--text) + 14px) 0 auto; }
+#two-sides.live .clock { position: absolute; inset: auto 0 20px; display: grid; justify-items: center; }
+#two-sides.live .clock b {
+  font-stretch: 75%; font-weight: 900; font-size: calc(210px * max(var(--u), 0.86)); line-height: 0.76;
+  letter-spacing: -0.03em; margin-right: 0.03em; color: #e33c1f;
+}
+#two-sides.live [data-print="att"] .says { hanging-punctuation: none; } /* or in Safari the lens shows a bit of the next one's quote */
+/* Lower down, the lens has room for what they typed and the clock, around the point where it rests. */
+#two-sides.live [data-print="att"] .typed { inset: auto 0 calc(100% - var(--low) + 20px); }
+#two-sides.live [data-print="att"] .clock { inset: calc(var(--low) - 8px) 0 auto; }
+#two-sides.live [data-print="att"] .clock b { font-size: 150px; }
+
+#two-sides.live .surface { grid-area: stage; position: relative; z-index: 3; touch-action: pan-y; cursor: none; -webkit-user-select: none; user-select: none; }
+#two-sides.live .grip { position: absolute; left: 0; top: 0; border-radius: 50%; touch-action: none; }
+#two-sides.live .glass { grid-area: stage; place-self: start; z-index: 4; max-width: none; pointer-events: none; }
+
+/* ---------- the five moves, and the answer to each ---------- */
+
+/* A rail under the stage. The script keeps the bright part under the lens. */
+#two-sides .steps {
+  grid-area: steps; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); column-gap: 30px;
+  width: calc(100% - 2 * var(--gutter)); max-width: 1240px; margin-inline: auto; border-top: 1px solid var(--line);
+}
+#two-sides.live [data-base="att"] .steps { border-color: transparent; } /* the edge of the bright stage is the rail */
+#two-sides .steps .mark { position: absolute; left: 0; top: -2px; width: 100px; height: 3px; border-radius: 2px; background: var(--ink); transform-origin: 0 50%; }
+#two-sides .steps { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (forced-colors: active) { #two-sides .flip { outline: 1px solid ButtonText; } #two-sides .flip button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } #two-sides .steps .mark { forced-color-adjust: none; background: Highlight; } }
+#two-sides .steps button {
+  min-height: 60px; padding-inline: 14px; margin-inline: -14px; text-align: left; font-size: 19px; font-weight: 620; font-stretch: 112.5%; letter-spacing: -0.02em; white-space: nowrap;
+  color: var(--ink-2); transition: color 0.25s;
+}
+#two-sides .steps button[aria-selected="true"] { color: var(--ink); }
+#two-sides .steps button:focus-visible { outline-offset: -6px; border-radius: 12px; } /* below the bright part of the rail */
+@media (hover: hover) { #two-sides .steps button:hover { color: var(--ink); } }
+
+#two-sides.live .fix {
+  --from: 1;
+  grid-area: fix; width: calc(100% - 2 * var(--gutter)); max-width: 1240px; margin: 0 auto; padding: clamp(26px, 3vw, 44px) 0 0; /* no margin: a mouse between the steps and the words counts as well */
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 30px; align-items: start;
+  visibility: hidden; transition: visibility 0s 0.2s;
+}
+#two-sides.live .fix ul { grid-column: 2 / -1; gap: 0; margin: 0; }
+#two-sides.live .fix li {
+  padding: 13px 0 14px; border-top: 1px solid var(--line);
+  font-size: clamp(18px, 1.72vw, 25px); line-height: 1.3; font-weight: 520; letter-spacing: -0.015em; text-wrap: balance;
+}
+#two-sides.live .fix li:first-child { padding-top: 0; border-top: 0; }
+/* The answers arrive from the side the lens is heading for, one after the other. */
+#two-sides.live .fix > *, #two-sides.live .fix li { opacity: 0; transform: translateX(calc(var(--from) * 30px)); transition: opacity 0.18s, transform 0.5s var(--ease); }
+#two-sides.live .fix > ul { opacity: 1; transform: none; }
+#two-sides.live .now .fix { visibility: visible; transition: visibility 0s; }
+#two-sides.live .now .fix > *, #two-sides.live .now .fix li { opacity: 1; transform: none; transition: opacity 0.35s 0.1s, transform 0.6s var(--ease) 0.06s; }
+#two-sides.live .now .fix li:nth-child(2) { transition-delay: 0.16s, 0.12s; }
+#two-sides.live .now .fix li:nth-child(3) { transition-delay: 0.22s, 0.18s; }
+
+@media (max-width: 1100px) {
+  #two-sides.live .fix { grid-template-columns: 1fr; align-content: start; }
+  #two-sides.live .fix ul { grid-column: 1; }
+}
+
+/* ---------- a phone: one move at a time ---------- */
+
+/* The lens stays on top and shows the other side of the words below it. So each side has two layouts: large on the
+   stage, and one that fits in the lens while the script prints it (data-print). */
+#two-sides.live .phone .att .col { text-align: left; }
+#two-sides.live .phone .says { hanging-punctuation: none; inset: calc(var(--text) + 2px) -24px auto 0; font-size: var(--big); line-height: 0.95; } /* in Safari the mark would hang over the edge of the screen: it is wider than the margin */
+#two-sides.live .phone .typed { inset: calc(var(--text) + 2.85 * var(--big) + 18px) 0 auto; font-size: 15px; }
+#two-sides.live .phone .clock { inset: auto 0 14px auto; justify-items: end; z-index: -1; }
+#two-sides.live .phone .clock b { font-size: 250px; color: #ec4324; }
+#two-sides.live .phone.turning[data-base="att"] .now .says { animation: two-sides-out 1s var(--ease-io) both; }
+@keyframes two-sides-out { from { transform: translate(14px, calc(var(--trace) + 39px * var(--u) - var(--text))) scale(0.62); } }
+
+#two-sides.live .phone[data-print="att"] .att .col { width: var(--room); text-align: center; }
+#two-sides.live .phone[data-print="att"] .says { inset: calc(var(--trace) + 39px * var(--u)) 0 auto; font-size: calc(41px * var(--u)); line-height: 0.97; }
+#two-sides.live .phone[data-print="att"] .typed { inset: auto calc(50% - 112px * var(--u)) calc(100% - var(--low) - 6px); font-size: calc(17.6px * var(--u)); }
+#two-sides.live .phone[data-print="att"] .clock { inset: calc(var(--low) + 4px) 0 auto; justify-items: center; }
+#two-sides.live .phone[data-print="att"] .clock b { font-size: calc(120px * var(--u)); }
+
+#two-sides.live .phone[data-print="def"] .def .col { top: 0; width: var(--room); height: 100%; }
+#two-sides.live .phone[data-print="def"] .def .col > * { position: absolute; left: 50%; width: 224px; margin: 0 0 0 -112px; }
+#two-sides.live .phone[data-print="def"] .when { top: calc(var(--trace) + 58px * var(--u)); }
+#two-sides.live .phone[data-print="def"] .what { top: calc(var(--trace) + 97px * var(--u)); font-size: calc(24px * var(--u)); }
+#two-sides.live .phone[data-print="def"] .def :is(.log, .tech) { width: calc(224px * var(--u)); margin-left: calc(-112px * var(--u)); }
+#two-sides.live .phone[data-print="def"] .log { top: calc(var(--low) - 66px * var(--u)); font-size: calc(14px * var(--u)); line-height: 1.5; }
+#two-sides.live .phone[data-print="def"] .tech { top: calc(var(--low) + 26px * var(--u)); font-size: calc(15.5px * var(--u)); }
+#two-sides.live .phone[data-print="def"] .tell { display: none; }
+
+/* Up to here the longest of the five titles needs two lines. Then they all take two, and the words under them stay on one height from move to move. */
+@media (max-width: 403px) { #two-sides.live .phone .what { max-width: 252px; } }
+
+#two-sides .phone .steps { grid-template-columns: repeat(5, auto); justify-content: space-between; column-gap: 0; }
+#two-sides .phone .steps button { min-height: 54px; padding-inline: 8px; margin-inline: -8px; font-size: clamp(13.5px, 3.85vw, 17px); font-stretch: 100%; letter-spacing: -0.015em; }

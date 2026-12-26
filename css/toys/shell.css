@@ -1,0 +1,312 @@
+/* Shell: a terminal, and next to it the computer as a building at night. Every selector starts with .toy-shell.
+   Warm light is the visitor: the small light in the building, the prompt, the caret, and his voice.
+   Vermilion is root in the wrong hands, doors that stay shut, and real errors. Nothing else. */
+
+.toy-shell {
+  --vt: 0px; --vh: 100%;                       /* the visible part of the screen, see fit() in shell.js */
+  /* the type of the terminal: 14px, and up to 16px in a big window. --px is one px of it at 14, for all that is written there */
+  --size: clamp(14px, min(8px + 0.4166vw, 1.6vh), 16px); --px: calc(var(--size) / 14); --lead: 1.62; --wide: 87%;
+  --pad-x: 26px; --pad-y: 20px;
+  --edge: max(24px, 2.4vw); --col: 0px;         /* room for the building on the right */
+  --lit: var(--lamp);
+  background: linear-gradient(#030d11, #05191f 38%, #0a2b34 72%, #14454f);
+  color: var(--ink);
+}
+.toy-shell .sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.toy-shell .sky.dawn { opacity: 0; transition: opacity 6s 0.4s var(--ease-io); }
+.toy-shell.daylight .sky.dawn { opacity: 1; }
+.toy-shell .sky[hidden], .toy-shell .house[hidden] { display: none; }
+
+/* ---------- the pane ---------- */
+
+.toy-shell .pane {
+  --top: max(calc(var(--stage-top) + 2px), calc(var(--vt) + 6px));
+  position: absolute; left: var(--edge); right: calc(var(--edge) + var(--col)); top: var(--top);
+  height: calc(var(--vt) + var(--vh) - var(--top) - max(24px, var(--stage-pad)));
+  display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
+  border-radius: 24px; background: linear-gradient(168deg, rgba(13, 41, 49, 0.93), rgba(5, 23, 28, 0.95) 46%, rgba(4, 19, 23, 0.96));
+  box-shadow: 0 50px 110px -40px rgba(0, 0, 0, 0.75), 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.toy-shell.daylight .pane { background: linear-gradient(168deg, #0d2931, #05171c 46%, #041317); }
+/* A thin edge of glass: cool from the sky on the left, and on the right it catches the light of the house. */
+.toy-shell .pane::after {
+  content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(190, 235, 230, 0.16);
+}
+@supports (mask-composite: exclude) { .toy-shell .pane::after {
+  box-shadow: none;
+  background: radial-gradient(56% 62% at 100% 0%, color-mix(in srgb, var(--lit) 62%, transparent), transparent), linear-gradient(152deg, rgba(200, 240, 236, 0.42), rgba(190, 235, 230, 0.16) 24%, rgba(190, 235, 230, 0.07) 60%, rgba(190, 235, 230, 0.14));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+} }
+
+.toy-shell .crown { display: flex; align-items: center; gap: 18px; min-height: 52px; padding: 6px var(--pad-x); border-bottom: 1px solid rgba(190, 235, 230, 0.09); }
+.toy-shell .chain { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; font: 500 calc(13.5 * var(--px))/1 var(--mono); font-stretch: var(--wide); color: var(--ink-2); }
+.toy-shell .who { flex: none; display: flex; align-items: center; animation: shell-arrive 0.5s var(--ease); }
+.toy-shell .who + .who::before { content: "\203a"; margin: 0 12px; color: rgba(190, 235, 230, 0.4); }
+.toy-shell .who[aria-current] { color: var(--ink); }
+.toy-shell .who[aria-current]::after { content: ""; width: 7px; height: 7px; margin-left: 10px; border-radius: 50%; background: var(--lit); box-shadow: 0 0 12px 1px color-mix(in srgb, var(--lit) 60%, transparent); }
+.toy-shell .who.top { color: var(--signal); font-weight: 650; }
+.toy-shell.as-root { --lit: var(--signal); }
+@keyframes shell-arrive { from { opacity: 0; transform: translateX(-10px); } }
+
+.toy-shell .tally { display: none; align-items: center; gap: 5px; margin-left: auto; min-height: 44px; padding: 0 4px; color: var(--ink); border-radius: 12px; }
+.toy-shell .tally .flag { width: 17px; }
+.toy-shell .tally .furled { height: 13.6px; border-radius: 3px; box-shadow: inset 0 0 0 1.2px rgba(190, 235, 230, 0.34); }
+.toy-shell .tally .furled svg { display: none; }
+.toy-shell .tally .num { margin-left: 5px; font: 500 14px/1 var(--mono); font-stretch: 75%; }
+
+/* ---------- the terminal ---------- */
+
+.toy-shell .term { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; font: 400 var(--size)/var(--lead) var(--mono); font-stretch: var(--wide); font-feature-settings: "liga" 0, "calt" 0; }
+.toy-shell .ruler { position: absolute; visibility: hidden; white-space: pre; pointer-events: none; }
+.toy-shell .view { position: relative; min-height: 0; }
+.toy-shell .log, .toy-shell .alt {
+  position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; padding: var(--pad-y) var(--pad-x) 10px;
+  touch-action: pan-y; user-select: text; -webkit-user-select: text; outline-offset: -4px;
+  scrollbar-width: thin; scrollbar-color: rgba(190, 235, 230, 0.22) transparent;
+}
+/* Lines that scroll out fade over the last few px instead of being cut through their letters. */
+.toy-shell { --soft: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); }
+.toy-shell .log { -webkit-mask: var(--soft); mask: var(--soft); }
+.toy-shell .alt:not(:has(.editor, .aside:not([hidden]))) { -webkit-mask: var(--soft); mask: var(--soft); }
+/* Output starts next to the line you type on and grows upward, so there is one place to look. */
+.toy-shell .log { display: flex; flex-direction: column; }
+.toy-shell .log::before { content: ""; flex: 1 0 0; }
+.toy-shell .log > * { flex: none; }
+.toy-shell .in-screen .log { visibility: hidden; }
+.toy-shell .log:focus-visible, .toy-shell .alt:focus-visible { border-radius: 14px; -webkit-mask: none; mask: none; }
+
+.toy-shell .block { margin-bottom: 0.7em; }
+.toy-shell .block:empty { display: none; }
+.toy-shell .log > .block:last-child > :last-child { margin-bottom: 0; } /* the same room under the last line, whatever it is */
+.toy-shell .cmd, .toy-shell pre.out { margin: 0; font: inherit; font-stretch: inherit; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8; }
+.toy-shell .cmd { color: var(--ink); word-break: break-all; }
+.toy-shell pre.out { color: #cfe4e2; }
+.toy-shell pre.err { color: #ff7d66; }
+.toy-shell .typed { font-weight: 500; }
+.toy-shell pre a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(190, 235, 230, 0.5); }
+
+/* ANSI: the site's own sixteen. Green is a pale teal and blue a deeper one. */
+.toy-shell .s1 { font-weight: 680; }
+.toy-shell .s2 { opacity: 0.66; }
+.toy-shell .s3 { font-style: oblique 8deg; }
+.toy-shell .s4 { text-decoration: underline; text-underline-offset: 3px; }
+.toy-shell .s9 { text-decoration: line-through; }
+.toy-shell .s7 { color: #05171c; background: #cfe4e2; border-radius: 2px; }
+.toy-shell .s30 { color: #4d6c73; } .toy-shell .s90 { color: #7f9ea3; }
+.toy-shell .s31 { color: #ff6a50; } .toy-shell .s91 { color: #ff8c77; }
+.toy-shell .s32 { color: #a6e3de; } .toy-shell .s92 { color: #c4f0ec; }
+.toy-shell .s33 { color: #ffe3b8; } .toy-shell .s93 { color: #fff0d8; }
+.toy-shell .s34 { color: #6cc6cb; } .toy-shell .s94 { color: #93dade; }
+.toy-shell .s35 { color: #f6bd9a; } .toy-shell .s95 { color: #ffd6bd; }
+.toy-shell .s36 { color: #5fbcbc; } .toy-shell .s96 { color: #8ed8d8; }
+.toy-shell .s37 { color: #dcebe9; } .toy-shell .s97 { color: #ffffff; }
+.toy-shell .s40 { background: #0b252c; } .toy-shell .s41 { background: #cf2c12; } .toy-shell .s42 { background: #1c5a58; } .toy-shell .s43 { background: #7a5b2c; }
+.toy-shell .s44 { background: #17666d; } .toy-shell .s45 { background: #7c4a35; } .toy-shell .s46 { background: #1f7a80; } .toy-shell .s47 { background: #cfe4e2; color: #05171c; }
+
+/* His voice: another typeface, in the light of the lamp. */
+.toy-shell .voice { margin: 0.35em 0 0.9em; max-width: 62ch; font: 440 calc(16.5 * var(--px))/1.5 var(--sans); font-stretch: 100%; color: var(--lamp); }
+.toy-shell .voice p { margin: 0; text-wrap: pretty; }
+.toy-shell .voice p + p { margin-top: 0.3em; }
+.toy-shell .voice.quiet { font-size: calc(15 * var(--px)); color: #cdbfa6; }
+.toy-shell .voice.big { margin-bottom: 0.45em; max-width: none; font-size: clamp(30px, 3.5vw, calc(52 * var(--px))); font-weight: 640; font-stretch: 122%; line-height: 1.04; letter-spacing: -0.032em; }
+.toy-shell .voice.big p + p { margin: 0; color: #fff; }
+.toy-shell .run {
+  position: relative; display: inline; margin: 0 1px; padding: 0.14em 0.5em 0.2em; border-radius: 8px; color: #fff3df;
+  font: 500 0.86em/1.5 var(--mono); font-stretch: 80%; background: rgba(255, 227, 184, 0.13); box-shadow: inset 0 0 0 1px rgba(255, 227, 184, 0.2);
+  box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background 0.18s;
+}
+.toy-shell .run::after { content: ""; position: absolute; inset: -10px -5px; }
+.toy-shell .run:active { background: rgba(255, 227, 184, 0.34); }
+.toy-shell .voice a, .toy-shell .sheet a, .toy-shell .paper a { color: inherit; text-underline-offset: 3px; }
+
+/* ---------- the line you type on ---------- */
+
+.toy-shell .deck { position: relative; padding: 0 0 max(10px, calc(var(--stage-pad) - 16px)); border-top: 1px solid rgba(190, 235, 230, 0.09); background: rgba(3, 16, 20, 0.34); }
+.toy-shell .line { position: relative; min-height: 46px; max-height: 8.4em; padding: 10px var(--pad-x); overflow: hidden; cursor: text; }
+.toy-shell .line.long { overflow-y: auto; }
+.toy-shell .mirror { display: block; min-height: 1.62em; white-space: pre-wrap; word-break: break-all; }
+.toy-shell .echo { font-weight: 500; color: #fff; }
+.toy-shell .line .key {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 var(--pad-x); border: 0; opacity: 0; background: none; outline: none; cursor: text;
+  color: transparent; caret-color: transparent; font: inherit; font-size: 16px; touch-action: manipulation; user-select: text; -webkit-user-select: text;
+}
+.toy-shell .caret { display: inline-block; min-width: 1ch; border-radius: 2px; color: var(--lit); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lit) 75%, transparent); }
+.toy-shell .focused .caret { color: #05171c; background: var(--lit); box-shadow: 0 0 16px color-mix(in srgb, var(--lit) 32%, transparent); animation: shell-blink 1.15s steps(1) infinite; }
+.toy-shell .focused .caret.ghosted { color: rgba(5, 23, 28, 0.62); }
+.toy-shell .ghost { color: #6f9296; font-weight: 400; }
+.toy-shell .sel { padding: 0.2em 0; background: var(--selected); color: var(--on-selected); }
+.toy-shell .note { margin-left: 0.7em; word-break: normal; color: #86a7aa; font: 400 calc(14 * var(--px))/1.5 var(--sans); }
+.toy-shell .status { color: var(--lamp); }
+.toy-shell .bell .deck { animation: shell-nudge 0.22s; }
+@keyframes shell-blink { 55%, 100% { color: inherit; background: transparent; box-shadow: none; } }
+@keyframes shell-nudge { 30% { transform: translateX(-4px); } 70% { transform: translateX(3px); } }
+
+/* ---------- suggestions ---------- */
+
+.toy-shell .chips { /* it keeps its place when it is empty: text above it would jump */
+  display: flex; align-items: center; gap: 8px; min-height: 52px; margin-bottom: -2px; padding: 12px 44px 6px var(--pad-x); overflow: auto hidden; scroll-padding-inline: var(--pad-x) 44px; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 var(--pad-x), #000 calc(100% - 44px), transparent); mask: linear-gradient(90deg, transparent, #000 var(--pad-x), #000 calc(100% - 44px), transparent);
+}
+.toy-shell .chips::-webkit-scrollbar { display: none; }
+.toy-shell .chip {
+  flex: none; display: grid; place-items: center; min-height: 34px; padding: 0 13px; border-radius: 11px; color: #d6eae8; background: rgba(190, 235, 230, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(190, 235, 230, 0.13); font: 450 calc(13.5 * var(--px))/1 var(--mono); font-stretch: 80%; white-space: nowrap; transition: background 0.18s, color 0.18s, transform 0.18s var(--ease);
+}
+.toy-shell .chip span { max-width: 38ch; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+.toy-shell .chip:active { transform: scale(0.96); }
+.toy-shell .chip.hot { color: #1d1507; background: var(--lamp); box-shadow: none; font-weight: 560; }
+.toy-shell .chip.fill { background: none; }
+.toy-shell .chip.key { color: var(--lamp); background: rgba(255, 227, 184, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 227, 184, 0.22), inset 0 -2px 0 rgba(255, 227, 184, 0.14); }
+
+.toy-shell .more { position: absolute; right: 18px; bottom: 14px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #1d1507; background: var(--lamp); box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.6); }
+
+/* ---------- tables, papers and flags inside the log ---------- */
+
+.toy-shell .sheet { display: grid; grid-template-columns: minmax(5.5em, max-content) minmax(0, 1fr); gap: 0.5em 1.6em; margin: 0.4em 0 1em; font: 430 calc(15.5 * var(--px))/1.5 var(--sans); font-stretch: 100%; max-width: 78ch; }
+.toy-shell .sheet dt { color: var(--lamp); font: 500 var(--size)/1.7 var(--mono); font-stretch: 80%; }
+.toy-shell .sheet dd { margin: 0; color: #d9e9e7; }
+.toy-shell .sheet p { margin: 0; text-wrap: pretty; }
+.toy-shell .sheet.tight { gap: 0.25em 1.4em; margin: 0.3em 0; }
+.toy-shell .sheet.tight dt { min-width: 5.6em; }
+.toy-shell .sheet.tight + .voice { margin-top: 0.8em; }
+
+.toy-shell .paper { max-width: 78ch; margin: 0.6em 0 1.2em; font: 430 calc(15.5 * var(--px))/1.55 var(--sans); font-stretch: 100%; color: #d9e9e7; }
+.toy-shell .paper-top { display: grid; gap: 1px; margin-bottom: 1.2em; }
+.toy-shell .paper-top strong { font-size: calc(26 * var(--px)); font-weight: 640; font-stretch: 118%; letter-spacing: -0.02em; line-height: 1.25; color: #fff; }
+.toy-shell .paper h3 { margin: 1.3em 0 0.5em; font-size: calc(16.5 * var(--px)); font-weight: 620; font-stretch: 112%; color: var(--lamp); }
+.toy-shell .job { display: grid; grid-template-columns: 11.5em minmax(0, 1fr); gap: 0 1.2em; padding: 0.7em 0; border-top: 1px solid rgba(190, 235, 230, 0.12); }
+.toy-shell .job strong { display: block; font-weight: 600; color: #fff; }
+.toy-shell .when { color: var(--ink-2); }
+.toy-shell .where { display: block; color: var(--ink-2); }
+.toy-shell .job ul { margin: 0.5em 0 0; padding: 0; list-style: none; }
+.toy-shell .job li { position: relative; margin: 0.25em 0; padding-left: 16px; text-wrap: pretty; }
+.toy-shell .job li::before { content: ""; position: absolute; left: 0; top: 0.76em; width: 7px; height: 2px; background: rgba(255, 227, 184, 0.6); }
+
+.toy-shell .tracker { display: grid; gap: 2px; margin: 0.6em 0 1em; max-width: 62ch; font: 430 calc(15.5 * var(--px))/1.45 var(--sans); font-stretch: 100%; }
+.toy-shell .slot { display: grid; grid-template-columns: 46px 5.6em minmax(0, 1fr); align-items: center; gap: 0 14px; min-height: 48px; padding: 6px 0; border-top: 1px solid rgba(190, 235, 230, 0.1); }
+.toy-shell .slot:first-child { border-top: 0; }
+.toy-shell .flag { display: block; width: 46px; }
+.toy-shell .flag svg { display: block; width: 100%; height: auto; overflow: visible; }
+.toy-shell .id { font: 500 var(--size)/1.4 var(--mono); font-stretch: 80%; color: var(--ink-2); }
+.toy-shell .found .id, .toy-shell .win .id { color: #fff; }
+.toy-shell .slot .what { color: #cfe4e2; text-wrap: pretty; }
+.toy-shell .found .what { color: var(--ink-2); }
+.toy-shell .win { display: flex; align-items: center; gap: 16px; margin: 0.6em 0 0.9em; font: 430 calc(15.5 * var(--px))/1.4 var(--sans); }
+.toy-shell .win .flag { width: 72px; }
+.toy-shell .win .id { font-size: calc(16 * var(--px)); }
+.toy-shell .flag.new .cloth { transform-origin: 0 50%; animation: shell-hoist 0.9s var(--ease); }
+@keyframes shell-hoist { from { transform: scaleX(0.08) skewY(14deg); } 60% { transform: scaleX(1.05) skewY(-3deg); } }
+
+/* Root: the same building in letters, and the lights go on floor by floor. */
+.toy-shell .lights { margin: 0.4em 0 0.8em; line-height: 1.24; color: #6f9296; white-space: pre; }
+.toy-shell .lights .on { color: var(--lamp); font-weight: 650; animation: shell-window 0.35s backwards; }
+.toy-shell .lights .wrong { color: var(--signal); font-weight: 800; }
+@keyframes shell-window { from { color: #35565d; } }
+
+/* ---------- full-screen programs: less, man, vim ---------- */
+
+.toy-shell .page { min-width: 0; }
+.toy-shell .l { white-space: pre-wrap; overflow-wrap: anywhere; color: #d9e9e7; tab-size: 8; }
+.toy-shell .chop .l { white-space: pre; overflow-wrap: normal; }
+.toy-shell .l:empty::before { content: " "; }
+.toy-shell .l.none { color: #34545b; }
+.toy-shell .l > i { font-style: normal; color: #6f9296; }
+.toy-shell .l mark { color: #05171c; background: var(--lamp); border-radius: 2px; }
+.toy-shell .aside { position: sticky; bottom: 0; margin-top: 1em; padding: 12px 16px; border-radius: 14px; background: #12343d; color: #eef8f6; }
+
+.toy-shell .alt:has(.editor) { padding: 0; overflow: hidden; }
+.toy-shell .editor { position: absolute; inset: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); padding: var(--pad-y) var(--pad-x) 0; }
+.toy-shell .gutter { overflow: hidden; color: #6f9296; text-align: right; }
+.toy-shell .gutter[hidden] { display: none; }
+.toy-shell .gutter pre { margin: 0; padding-right: 1.4em; font: inherit; }
+.toy-shell .vi { grid-column: 2; width: 100%; height: 100%; resize: none; border: 0; padding: 0; outline: none; background: none; color: #e6f2f0; font: inherit; font-stretch: inherit; line-height: inherit; caret-color: var(--lamp); tab-size: 8; touch-action: pan-y; user-select: text; -webkit-user-select: text; }
+.toy-shell .tildes { position: absolute; left: var(--pad-x); pointer-events: none; color: #34545b; white-space: pre; }
+.toy-shell .inserting .vi { caret-color: #fff; }
+
+/* ---------- the building ---------- */
+
+.toy-shell .house { position: absolute; top: 0; touch-action: manipulation; }
+.toy-shell .house canvas { display: block; }
+.toy-shell .house.slice { position: relative; overflow: hidden; border-bottom: 1px solid rgba(190, 235, 230, 0.09); background: rgba(3, 16, 20, 0.5); }
+.toy-shell .signs { position: absolute; inset: 0; pointer-events: none; }
+.toy-shell .signs span { position: absolute; transform: translateX(-50%); padding: 0 6px; font: 480 calc(13 * var(--px))/1 var(--mono); font-stretch: 78%; white-space: nowrap; color: #a9c8c7; transition: color 0.3s; }
+.toy-shell .slice .signs span { font-size: 14px; }
+.toy-shell .signs .here { color: var(--lamp); font-weight: 620; }
+.toy-shell .signs .over { color: #fff; }
+.toy-shell.as-root .signs .here { color: #ffd9c8; }
+/* The flags fly from the roof, and their names stand on its edge. --cell is a fifth of it: where that is
+   narrow the names get smaller, so that there is room for a letter between "source" and "console". */
+.toy-shell .roof { position: absolute; inset: 0; pointer-events: none; }
+.toy-shell .roof[hidden] { display: none; }
+.toy-shell .pole { position: absolute; display: flex; align-items: flex-end; justify-content: center; padding: 0; border-radius: 10px; pointer-events: auto; color: #a9c8c7; }
+.toy-shell .pole .name { font: 480 min(calc(13 * var(--px)), calc((var(--cell, 99px) - 7px) / 3.69))/1 var(--mono); line-height: inherit; font-stretch: 75%; letter-spacing: -0.03em; transition: color 0.2s; }
+.toy-shell .pole.found .name { color: #fff; }
+.toy-shell.daylight .signs span, .toy-shell.daylight .pole .name { color: #17363d; transition: color 4s 1.5s; }
+.toy-shell.daylight .signs .here { color: #04222a; font-weight: 760; }
+.toy-shell.daylight .signs .over { color: #04222a; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Only where there is a pointer that can hover. On a touch screen it would stick after a tap. */
+@media (hover: hover) {
+  .toy-shell .run:hover { background: rgba(255, 227, 184, 0.24); }
+  .toy-shell .chip:hover { background: rgba(190, 235, 230, 0.17); color: #fff; }
+  .toy-shell .chip.fill:hover { background: rgba(190, 235, 230, 0.12); }
+  .toy-shell .chip.hot:hover { background: #fff0d6; color: #1d1507; }
+  .toy-shell:not(.daylight) .pole:hover .name { color: #fff; }
+}
+
+/* ---------- sizes ---------- */
+
+@media (min-width: 1000px) and (min-height: 620px) { .toy-shell { --col: max(min(28vw, max(258px, 45.6vh - 49px) + var(--edge)), 100vw - 1500px); } } /* 45.6vh - 49px is how wide it gets, see fit() in tower.js */
+.toy-shell .pane.sliced { grid-template-rows: auto auto minmax(0, 1fr); }
+@media (max-width: 999.98px), (max-height: 619.98px) {
+  .toy-shell .tally { display: flex; }
+}
+@media (max-width: 760px) {
+  .toy-shell { --size: 14px; --wide: 75%; --lead: 1.55; --pad-x: 16px; --pad-y: 14px; --edge: 8px; }
+  .toy-shell .pane { height: calc(var(--vt) + var(--vh) - var(--top) - max(8px, env(safe-area-inset-bottom, 0px))); border-radius: 22px; }
+  .toy-shell.keys .pane { height: calc(var(--vt) + var(--vh) - var(--top)); border-radius: 22px 22px 0 0; }
+  .toy-shell .crown { min-height: 45px; padding-block: 0; }
+  .toy-shell .log { padding-bottom: 4px; }
+  .toy-shell .tally { gap: 4px; padding: 0 2px; }
+  .toy-shell .who + .who::before { margin: 0 7px; }
+  .toy-shell .who[aria-current]::after { margin-left: 8px; }
+  .toy-shell .deck { padding-bottom: 4px; }
+  .toy-shell .line { font-size: 16px; min-height: 50px; padding-block: 12px; }
+  .toy-shell .voice { margin-bottom: 0.7em; }
+  .toy-shell .voice.big { margin-bottom: 0.45em; line-height: 1.08; }
+  .toy-shell .voice.quiet { font-size: 14.5px; }
+  .toy-shell .job { grid-template-columns: minmax(0, 1fr); }
+  .toy-shell .sheet { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .toy-shell .sheet dt { margin-top: 0.7em; }
+  .toy-shell .sheet.tight { grid-template-columns: auto minmax(0, 1fr); gap: 0 0.9em; }
+  .toy-shell .sheet.tight dt { margin-top: 0; }
+  .toy-shell .sheet.tight:has(a) { grid-template-columns: minmax(0, 1fr); } /* an address needs the whole width */
+  .toy-shell .sheet.tight:has(a) dt { margin-top: 0.4em; }
+  .toy-shell .slot { grid-template-columns: 40px minmax(0, 1fr); padding: 9px 0; }
+  .toy-shell .slot .flag { width: 40px; grid-row: span 2; }
+}
+/* A phone in upright format has no room for the line above the greeting: half of it would stick out at the top. */
+@media (max-width: 760px) and (max-height: 722px) { .toy-shell .log > .block:first-child > pre.out:first-child { display: none; } }
+@media (pointer: coarse) {
+  .toy-shell .term:not(.focused) .line .key { pointer-events: none; } /* the line takes the first tap, see click() in term.js */
+  .toy-shell .editor { font-size: 16px; }      /* anything smaller and an iPhone zooms in */
+  .toy-shell .chip { min-width: 44px; min-height: 44px; padding: 0 16px; font-size: 14.5px; }
+  .toy-shell .chips { min-height: 58px; padding-top: 8px; }
+  .toy-shell .voice p:has(.run) { line-height: 1.95; }
+  .toy-shell .run { padding: 0.24em 0.62em 0.32em; }
+}
+/* Little height: a phone on its side, or with its keyboard open. */
+.toy-shell.low { --pad-y: 10px; }
+.toy-shell.low .crown { min-height: 44px; padding-block: 0; }
+.toy-shell.low.keys .crown { display: none; }
+.toy-shell.low.keys .pane { grid-template-rows: minmax(0, 1fr); }
+.toy-shell.tiny .chips { display: none; }
+/* In a pager or an editor they are the way out, so there they share the row with the status. */
+.toy-shell.tiny .in-screen .chips { display: flex; position: absolute; z-index: 1; right: 0; top: 0; width: 62%; height: 44px; min-height: 0; margin: 0; padding-block: 0; }
+.toy-shell.tiny .in-screen .mirror { width: calc(38% - 0.62 * var(--pad-x)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.toy-shell.tiny .in-screen .chip.key { order: -1; }
+/* Hardly any height left: use the strip beside the close button too. */
+.toy-shell.tiny.keys .pane { --top: calc(var(--vt) + 4px); left: 8px; right: 76px; z-index: 6; background: #08212a; }
+.toy-shell.tiny.keys .log, .toy-shell.tiny.keys .alt { padding-block: 8px 6px; }
+.toy-shell.tiny.keys .line { min-height: 44px; padding-block: calc(22px - 0.81em); }

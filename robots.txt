@@ -1,0 +1,5 @@
+# You looked here before you looked at the page. Good habit.
+# Nothing is hidden in this file: a list of secret paths that anybody can read is a finding, not a defense.
+
+User-agent: *
+Allow: /

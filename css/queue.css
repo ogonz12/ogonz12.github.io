@@ -1,0 +1,359 @@
+/* The queue: a stack of printed cards on the lagoon. Light comes from the upper left, so every shadow
+   falls to the lower right.
+
+   The markup in index.html works on its own: one example, everything readable, normal flow.
+   js/sections/queue.js adds .is-live to .q-game and deals a stack you can pick up. Rules that only make
+   sense for the live stack start with .is-live.
+
+   What moves has will-change, so it is a finished sheet that the graphics card shifts. Nothing in here may be
+   animated that has to be laid out or painted again: transform and opacity only. */
+
+#queue {
+  --card-ink: #05171c;
+  --card-ink-2: #35525a;
+  --slip: #e2f2f0;         /* a clue, question side */
+  --cast: 2, 26, 31;       /* shadow colour, as rgb parts */
+  --pad: 16px;
+  --radius: 26px;
+  --gap: 8px;
+  overflow: hidden;   /* for browsers without clip */
+  overflow: clip;
+  scroll-margin-top: -44px;   /* arriving by link, the headline lands just under the nav */
+  background-image: radial-gradient(75% 60% at 82% 66%, rgba(3, 28, 33, 0.34), rgba(3, 28, 33, 0) 72%);
+}
+#queue .q-defs { position: absolute; }
+
+/* ---------- layout ---------- */
+
+#queue .q-wrap { display: grid; gap: clamp(30px, 5vw, 52px); }
+#queue .q-head { margin: 0; align-content: start; }
+#queue .q-how { font-size: 16px; line-height: 1.45; color: var(--ink); max-width: 27em; text-wrap: pretty; }
+html:not(.js) #queue .q-how, #queue.plain .q-how { display: none; }   /* without the script there is nothing to throw */
+@media not all and (any-hover: hover) { #queue .q-how span { display: none; } }   /* no mouse, so most likely no arrow keys */
+
+@media (min-width: 760px) and (max-width: 1179px) {
+  #queue .q-head { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 44px; row-gap: 10px; }
+  #queue .q-head .d2 { grid-row: span 3; }
+  #queue .q-head .lead { font-size: 18px; }
+}
+@media (max-width: 759px) {
+  /* One column, and every part has its own distance to the one above */
+  #queue .q-wrap { gap: 0; }
+  #queue .q-head { display: contents; }
+  #queue .q-head .lead { margin-top: 16px; }
+  #queue .q-how { margin-top: 16px; }
+  #queue .q-game { margin-top: 30px; }
+}
+@media (min-width: 1180px) {
+  #queue { padding-top: 96px; }   /* the whole card and its buttons fit under the nav */
+  #queue .q-wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); column-gap: clamp(40px, 5vw, 76px); }
+  #queue .q-head { display: flex; flex-direction: column; }
+}
+/* In a low window the section lands higher: as much of the card as possible, and the buttons do not cover the third clue */
+@media (min-width: 760px) and (max-height: 859px) { #queue { scroll-margin-top: -84px; } }
+
+/* ---------- a card ---------- */
+
+#queue .q-stack { position: relative; container: queue / inline-size; }
+#queue .q-face {
+  position: relative; padding: var(--pad); border-radius: var(--radius);
+  color: var(--card-ink); background: linear-gradient(140deg, #ffffff 45%, #eff6f5);
+  --hair: rgba(var(--cast), 0.004);   /* nobody sees it, but with room around the sheet its edges stay smooth when it is tilted */
+  box-shadow: 1px 1px 0 #d2e0de, 2px 3px 0 #a5bbb9, 0 0 0 2px var(--hair);   /* the thickness of the board */
+}
+
+#queue .q-front {
+  display: grid; align-content: start;
+  grid-template: "plate" minmax(136px, 1fr) "meta" auto "title" auto "text" auto "clues" auto / minmax(0, 1fr);
+}
+#queue .q-meta { grid-area: meta; display: flex; justify-content: space-between; gap: 16px; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -0.005em; margin-top: 14px; }
+#queue .q-meta .num { white-space: nowrap; font-weight: 480; color: var(--card-ink-2); }
+#queue .q-title {
+  grid-area: title; margin-top: 8px;
+  font-size: clamp(30px, 9.4cqi, 58px); line-height: 0.96; font-weight: 680; font-stretch: 104%; letter-spacing: -0.032em; text-wrap: balance;
+}
+#queue .q-text { grid-area: text; margin-top: 12px; font-size: 16px; line-height: 1.42; color: var(--card-ink-2); text-wrap: pretty; }
+
+@media (min-width: 1180px) { #queue .q-head .keep { white-space: normal; } }   /* next to the cards it would run under them */
+@media (forced-colors: active) { #queue :is(.q-call, .q-turn):not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; } }
+
+/* Set by the script: lines locked to one measure, each with its own letter width */
+#queue .q-line { display: block; white-space: nowrap; letter-spacing: -0.032em; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* The picture sits in a window cut through the board, so its upper and left edges throw a shadow inwards */
+#queue .q-plate { grid-area: plate; position: relative; overflow: hidden; border-radius: calc(var(--radius) - 10px); min-height: 136px; }
+#queue .q-plate::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 2px 3px 7px rgba(var(--cast), 0.34), inset 0 0 0 1px rgba(var(--cast), 0.12);
+}
+#queue .q-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- clues ---------- */
+
+#queue .q-clues { grid-area: clues; display: grid; gap: var(--gap); margin-top: 16px; }
+#queue .q-clue { position: relative; border-radius: 14px; padding: 10px 14px 12px; background: var(--lamp); font-size: 15px; line-height: 1.36; box-shadow: 1px 2px 3px rgba(var(--cast), 0.18); }
+#queue .q-was { font-weight: 640; font-size: 14px; line-height: 1.35; margin-bottom: 2px; }
+#queue .q-clue .mono { font-size: 13px; line-height: 1.5; font-stretch: 82%; margin-top: 5px; color: #234047; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- the truth, on the back ---------- */
+
+#queue .q-back { display: grid; grid-template-rows: auto 1fr; row-gap: 18px; margin-top: 16px; }
+#queue .q-words { display: grid; gap: 18px; align-content: space-between; }   /* the note lies at the foot of the card */
+#queue .q-back[data-kind="threat"] { background: linear-gradient(140deg, #ff5f45, #ff4b2e 42%, #f6431f); box-shadow: -1px 1px 0 #d93a1f, -2px 3px 0 #a92a13, 0 0 0 2px var(--hair); }
+#queue .q-back[data-kind="fine"] { background: linear-gradient(140deg, #b6ebe6, #a0dfda 45%, #90d3ce); box-shadow: -1px 1px 0 #80c3be, -2px 3px 0 #5f9f9b, 0 0 0 2px var(--hair); }
+#queue .q-verdict { font-size: clamp(40px, 13cqi, 96px); line-height: 0.9; font-weight: 680; font-stretch: 118%; letter-spacing: -0.032em; }
+#queue .q-back h4 { font-size: 15px; line-height: 1.3; font-weight: 680; font-stretch: 106%; letter-spacing: -0.005em; margin-bottom: 5px; }
+#queue .q-why p { font-size: 16px; line-height: 1.42; text-wrap: pretty; }
+/* The note is a separate sheet of paper lying on the card */
+#queue .q-note { padding: 16px 18px 18px; border-radius: 12px; background: linear-gradient(140deg, #ffffff 50%, #f3f8f7); box-shadow: 1px 1px 0 rgba(var(--cast), 0.16), 4px 7px 14px rgba(var(--cast), 0.24); }
+#queue .q-note p { font-size: 15.5px; line-height: 1.46; text-wrap: pretty; }
+
+/* ---------- wide cards ---------- */
+
+@container queue (min-width: 560px) {
+  #queue .q-face { --pad: 28px; --radius: 32px; --gap: 10px; }
+  #queue .q-front {
+    grid-template: "meta meta" auto "title title" auto "text text" auto "plate clues" minmax(0, 1fr) / minmax(0, 0.52fr) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  #queue .q-meta { margin-top: 0; }
+  #queue .q-title { margin-top: 11px; }
+  #queue .q-text { margin-top: 11px; font-size: 17px; max-width: 39em; }
+  #queue .q-plate, #queue .q-clues { margin-top: 19px; }
+  #queue .q-plate { min-height: 0; }
+  #queue .q-back { row-gap: 20px; }
+  #queue .q-words { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); column-gap: 26px; align-self: end; align-items: start; }
+  #queue .q-why { padding-top: 18px; }
+  #queue .q-why p { font-size: 17px; }
+  #queue .q-note { padding: 18px 22px 20px; transform: rotate(0.7deg); }
+  #queue .q-note p { font-size: 16px; }
+}
+
+/* ---------- wide cards in a low window ---------- */
+
+#queue .is-short .q-face { --pad: 22px; --gap: 8px; }
+#queue .is-short .q-title { margin-top: 8px; }
+#queue .is-short .q-text { margin-top: 8px; font-size: 16px; line-height: 1.38; }
+#queue .is-short .q-plate, #queue .is-short .q-clues { margin-top: 14px; }
+#queue .is-short .q-ask { font-size: 18px; padding-left: 15px; }
+#queue .is-short .q-find { padding: 7px 15px 8px; line-height: 1.3; }
+#queue .is-short .q-find .mono { margin-top: 3px; line-height: 1.4; }
+#queue .is-short .q-back { row-gap: 14px; }
+#queue .is-short .q-why { padding-top: 14px; }
+#queue .is-short .q-why p, #queue .is-short .q-note p { font-size: 15.5px; line-height: 1.4; }
+#queue .is-short .q-note { padding: 14px 18px 16px; }
+#queue .is-short .q-prints { margin-top: 20px; }
+#queue .is-short .q-photo { aspect-ratio: 1.25; }
+#queue .is-short .q-dry { padding-top: 20px; font-size: 16.5px; }
+
+/* ---------- live: the stack ---------- */
+
+#queue .q-game { position: relative; display: grid; }
+#queue .is-live .q-stack { --radius: 26px; grid-area: 1 / 1; height: var(--room); margin-bottom: 108px; contain: layout style; }
+#queue .is-live .q-stack:not(.is-dealt) > * { opacity: 0; pointer-events: none; } /* not visibility: Tab has to find them, or they are never dealt to a keyboard */
+
+/* Until then the stack holds the place that the live one is going to need, so nothing below it moves when it starts.
+   --room: how tall the cards have to be for the longest of the ten alerts and for the result, in any browser. Whichever
+   five are dealt, they are never lower. */
+#queue .q-stack { --room: 731px; }
+@media (min-width: 358px) { #queue .q-stack { --room: 676px; } }
+@media (min-width: 374px) { #queue .q-stack { --room: 664px; } }
+@media (min-width: 393px) { #queue .q-stack { --room: 650px; } }
+@media (min-width: 418px) { #queue .q-stack { --room: 625px; } }
+@media (min-width: 462px) { #queue .q-stack { --room: 691px; } }
+@media (min-width: 650px) { #queue .q-stack { --room: 641px; } }
+@media (min-width: 760px) { #queue .q-stack { --room: 609px; } }
+@media (min-width: 900px) { #queue .q-stack { --room: 542px; } }
+@media (min-width: 1024px) { #queue .q-stack { --room: 558px; } }
+@media (min-width: 1160px) { #queue .q-stack { --room: 629px; } }
+@media (min-width: 1240px) { #queue .q-stack { --room: 589px; } }
+@media (min-width: 608px) and (min-height: 860px) { #queue .q-stack { --room: 758px; } }
+@media (min-width: 680px) and (min-height: 860px) { #queue .q-stack { --room: 722px; } }
+@media (min-width: 760px) and (min-height: 860px) { #queue .q-stack { --room: 676px; } }
+@media (min-width: 960px) and (min-height: 860px) { #queue .q-stack { --room: 718px; } }
+@media (min-width: 1200px) and (min-height: 860px) { #queue .q-stack { --room: 693px; } }
+@media (min-width: 1340px) and (min-height: 860px) { #queue .q-stack { --room: 640px; } }
+.js #queue:not(.plain) .q-game:not(.is-live) .q-stack { height: var(--room); margin-bottom: 108px; overflow: hidden; visibility: hidden; }
+
+/* A card is a frame that is shifted and turned on the table (.q-card), with two shadows and a body that tilts and turns
+   over. The back lies ready under the front. Cards that wait further down are not here at all, see .q-pile. */
+#queue .is-live .q-card { position: absolute; inset: 0; z-index: 1; outline: none; will-change: transform; --board: #ffffff; }
+#queue .is-live .q-card[data-at="off"] { display: none; }
+#queue .is-live .q-card[data-at="top"] { z-index: 2; }
+#queue .is-live .q-card[data-at="air"] { z-index: 3; pointer-events: none; }
+#queue .is-live .q-body { position: absolute; inset: 0; will-change: transform; }
+#queue .is-live .q-face { position: absolute; inset: 0; margin: 0; will-change: transform, opacity; }
+#queue .is-live .q-front { background: var(--board); }
+#queue .is-live .q-back { transform: scale(0.97); }
+#queue .q-body.is-back .q-back { transform: none; }
+#queue .q-body.is-back .q-front { opacity: 0; }
+#queue .is-live .q-card:not(.is-ready) :is(.q-back, .q-slide) { display: none; }
+#queue .is-live .q-card:focus-visible .q-face { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+/* Shadows are small pictures, stretched. The margins are the ones in shadows() */
+#queue :is(.q-near, .q-far) { position: absolute; display: block; max-width: none; pointer-events: none; will-change: transform, opacity; }
+#queue .q-near { left: -16px; top: -16px; width: calc(100% + 32px); height: calc(100% + 32px); }
+#queue .q-far { left: -70px; top: -70px; width: calc(100% + 140px); height: calc(100% + 140px); opacity: 0; }
+#queue .q-ground { opacity: 0.95; }
+/* Light falling off a card that turns away */
+#queue .q-shade { position: absolute; inset: 0; border-radius: var(--radius); background: rgb(var(--cast)); opacity: 0; pointer-events: none; will-change: opacity; }
+
+/* The cards that wait below the second one: blank boards, painted together in one sheet, darker further down */
+#queue .q-pile { position: absolute; inset: 0; will-change: transform; }
+#queue .q-pile i { position: absolute; inset: 0; border-radius: var(--radius); background: #ffffff; box-shadow: 1px 1px 0 #d2e0de, 2px 3px 0 #a5bbb9, 3px 5px 9px rgba(var(--cast), 0.36); }
+#queue .q-pile i:nth-child(1) { z-index: 5; } #queue .q-pile i:nth-child(2) { z-index: 4; } #queue .q-pile i:nth-child(3) { z-index: 3; } #queue .q-pile i:nth-child(4) { z-index: 2; }
+#queue .q-pile i[data-d=""] { visibility: hidden; }
+#queue .q-pile i[data-d="2"] { background: #f1f4f4; }
+#queue .q-pile i[data-d="3"] { background: #e7ebeb; }
+#queue .q-pile i[data-d="4"] { background: #dde2e2; }
+#queue .q-pile i.is-last { background: linear-gradient(140deg, #123a43, #0a242b 40%, var(--petrol)); box-shadow: 1px 1px 0 #0a252b, 2px 3px 0 #02090b; }
+
+/* The script moves these itself, so no transition may trail behind */
+#queue .is-live :is(.q-card, .q-body, .q-face, .q-near, .q-far, .q-shade, .q-pile, .q-look, .q-slide, .q-sheet, .q-clue, .q-ask, .q-find) { transition: none; }
+
+#queue .is-top { cursor: grab; touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#queue .is-held, #queue .is-held * { cursor: grabbing !important; }
+
+/* ---------- live: the front ---------- */
+
+#queue img.q-art { object-fit: cover; max-width: none; }
+#queue .q-look { position: absolute; inset: 0; }
+#queue .q-said { display: grid; }
+#queue .q-said .q-verdict { grid-area: 1 / 1; }
+#queue .q-verdict.is-off { visibility: hidden; }   /* what it would say, had you called it the other way */
+
+/* On a phone the picture lies at the top and the words are a sheet that grows up over it when a clue is opened. Two
+   small corners above the sheet keep the picture's lower corners round, wherever the sheet ends. */
+#queue .is-live .q-front { display: block; }
+#queue .is-live .q-plate { position: absolute; left: var(--pad); right: var(--pad); top: var(--pad); }
+#queue .is-live .q-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 14px var(--pad) var(--pad); border-radius: 0 0 var(--radius) var(--radius); background: var(--board); }
+#queue .is-live .q-sheet::before {
+  content: ""; position: absolute; left: var(--pad); right: var(--pad); bottom: 100%; height: 16px;
+  background: radial-gradient(circle at 100% 0, transparent 15.5px, var(--board) 16px) 0 0 / 16px 16px no-repeat, radial-gradient(circle at 0 0, transparent 15.5px, var(--board) 16px) 100% 0 / 16px 16px no-repeat;
+}
+#queue .is-live .q-meta { margin-top: 0; }
+#queue .q-front.is-sliding { overflow: hidden; overflow: clip; }   /* the sheet comes up from below the card's edge */
+#queue .q-front.is-sliding :is(.q-sheet, .q-clue, .q-look) { will-change: transform; }
+
+/* The answer slides into the picture's window as the card is pulled to its side */
+#queue .q-slide {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center;
+  background: linear-gradient(140deg, #0f2f37, var(--petrol)); color: #f2fffd; transform: translate3d(-101%, 0, 0); will-change: transform;
+  font-size: 46px; line-height: 0.92; font-weight: 680; letter-spacing: -0.032em;
+}
+#queue .q-slide svg { width: 44px; height: 44px; }
+#queue .q-slide[data-way="fine"] { transform: translate3d(101%, 0, 0); }
+
+/* ---------- live: a clue is a slip of paper that turns over ---------- */
+
+#queue .is-live .q-clue { display: grid; padding: 0; background: none; box-shadow: none; --fold: 32px; }
+#queue .is-live :is(.q-ask, .q-find) { grid-area: 1 / 1; display: flex; border-radius: 14px; box-shadow: 1px 1px 0 rgba(var(--cast), 0.14), 2px 4px 9px rgba(var(--cast), 0.18); }
+#queue .q-ask {
+  position: relative; align-items: center; min-height: 50px; padding: 8px 44px 8px 15px;
+  font-size: 17px; line-height: 1.15; font-weight: 620; font-stretch: 104%; letter-spacing: -0.015em;
+  background: linear-gradient(140deg, #ebf7f5, #d6ece9); text-wrap: balance;
+}
+#queue .is-seen .q-ask { background: linear-gradient(140deg, #fdf3e2, #f7e7cd); }   /* turned over before */
+#queue .q-find { flex-direction: column; justify-content: center; padding: 9px 15px 10px; background: linear-gradient(140deg, #ffedd0, #ffdfae); font-size: 15px; line-height: 1.34; text-wrap: pretty; }
+#queue .q-find .q-was { margin-bottom: 1px; }
+
+/* Only one side is there at a time. A phone gives up the room of the other one, a wide card keeps it. */
+#queue .is-live .q-clue.is-open .q-ask, #queue .is-live .q-clue:not(.is-open) .q-find { display: none; }
+#queue .q-clue.is-turning { z-index: 2; }
+#queue .q-clue.is-turning :is(.q-ask, .q-find) { will-change: transform; }
+
+/* The lower right corner is folded over: bare card where it was, its shade, and the flap in the colour of the other side */
+#queue .q-fold { position: absolute; right: 0; bottom: 0; width: var(--fold); height: var(--fold); overflow: visible; transform-origin: 100% 100%; transition: transform 0.35s var(--ease); }
+#queue .is-turning .q-bare { display: none; }
+#queue .q-turn { position: absolute; inset: 0; z-index: 1; border-radius: 14px; cursor: pointer; touch-action: pan-y pinch-zoom; }
+#queue .q-turn:focus-visible { outline: 3px solid var(--card-ink); outline-offset: 2px; border-radius: 14px; }
+@media (hover: hover) {
+  #queue .is-top .q-clue:hover .q-fold { transform: scale(1.22); }
+}
+
+@container queue (min-width: 560px) {
+  #queue .is-live .q-stack { --radius: 32px; }
+  #queue .is-live .q-front { display: grid; }
+  #queue .is-live .q-sheet { display: contents; }
+  #queue .is-live .q-sheet::before { content: none; }
+  #queue .is-live .q-plate { position: relative; left: 0; right: 0; top: 0; }
+  #queue .is-live .q-clue.is-open .q-ask, #queue .is-live .q-clue:not(.is-open) .q-find { display: flex; visibility: hidden; }
+  #queue .q-ask { min-height: 84px; }
+}
+#queue .is-short .q-ask { min-height: 72px; }
+
+/* ---------- live: the decision ---------- */
+
+/* The buttons belong right under the card. When the card is taller than the screen they stick to the bottom of the
+   screen instead, under the thumb, but only while they are on the rail, which starts well down the card. */
+#queue .q-rail { grid-area: 1 / 1; display: flex; align-items: flex-end; pointer-events: none; z-index: 40; margin-top: 260px; margin-top: min(var(--rail, 430px), 100svh - 166px); }
+#queue .q-bar { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); width: 100%; display: flex; gap: 10px; pointer-events: auto; }
+#queue .q-call {
+  flex: 1 1 0; min-height: 60px; padding: 8px 20px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: var(--petrol); color: #f2fffd; font-size: 18px; line-height: 1.1; font-weight: 640; font-stretch: 110%; letter-spacing: -0.015em;
+  box-shadow: 0 8px 20px rgba(var(--cast), 0.36);
+  transition: transform 0.3s var(--ease);   /* colours switch at once: they change while a card is moving */
+}
+#queue .q-call svg { width: 26px; height: 26px; flex: none; transition: transform 0.3s var(--ease); }
+#queue .q-call.is-quiet { background: rgba(var(--cast), 0.32); box-shadow: inset 0 0 0 1.5px var(--line); }
+@media (hover: hover) {
+  #queue .q-call:hover { background: #0f2f37; }
+  #queue .q-call[data-call="threat"]:hover svg, #queue .q-call[data-call="next"]:hover svg { transform: translateX(4px); }
+  #queue .q-call[data-call="fine"]:hover svg { transform: translateX(-4px); }
+}
+#queue .q-call:active { transform: scale(0.97); }
+#queue .q-call:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 999px; }
+#queue .q-call[hidden] { display: none; }
+#queue .is-decided .q-call { opacity: 0.4; }
+#queue .q-call.is-picked { opacity: 1; background: #f2fffd; color: var(--petrol); }
+
+/* ---------- live: the last card ---------- */
+
+#queue .q-final { display: flex; flex-direction: column; background: linear-gradient(140deg, #123a43, #0a242b 40%, var(--petrol)); color: #f2fffd; box-shadow: 1px 1px 0 #0a252b, 2px 3px 0 #02090b, 0 0 0 2px var(--hair); }
+#queue .q-final .q-meta { margin: 0; }
+#queue .is-blank > * { visibility: hidden; }   /* until the queue is clear */
+#queue .q-final .q-meta .num { color: #a9cfcd; }
+#queue .q-score { margin-top: 14px; font-size: 44px; line-height: 0.93; font-weight: 680; letter-spacing: -0.032em; }
+#queue .q-score .is-bad { color: var(--signal); }
+#queue .q-prints { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 12px; margin-top: 24px; }
+#queue .q-print { position: relative; grid-column: span 2; }   /* three and two on a phone, five in a row on a wide card */
+#queue .q-print:nth-child(4) { grid-column: 2 / span 2; }
+#queue .q-photo { display: block; position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; border: 3px solid #fff; box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.5); }
+#queue .q-photo img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+#queue .q-mark { position: absolute; right: -5px; bottom: -7px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #f2fffd; color: var(--petrol); box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.45); }
+#queue .q-mark svg { width: 16px; height: 16px; }
+#queue .q-dry { margin-top: auto; padding-top: 26px; font-size: 17px; line-height: 1.45; color: #cfe8e5; text-wrap: pretty; }
+
+@container queue (min-width: 560px) {
+  #queue .is-live .q-clue { --fold: 38px; }
+  #queue .q-ask { font-size: 20px; padding-left: 18px; }
+  #queue .q-find { padding-inline: 18px; }
+  #queue .q-slide { gap: 14px; }
+  #queue .q-prints { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+  #queue .q-print, #queue .q-print:nth-child(4) { grid-column: auto; }
+  #queue .q-photo { border-width: 4px; border-radius: 18px; }
+  #queue .q-mark { width: 32px; height: 32px; right: -7px; bottom: -8px; }
+  #queue .q-mark svg { width: 20px; height: 20px; }
+  #queue .q-dry { padding-top: 26px; font-size: 18px; max-width: 34em; }
+}
+@container queue (min-width: 820px) { #queue .is-short .q-photo { aspect-ratio: 1.6; } }
+
+@media (min-width: 700px) { #queue .q-bar { gap: 14px; } }
+@media (max-width: 699px) {
+  #queue .q-call { padding-inline: 12px; }
+  #queue .q-call[data-call="again"], #queue .q-call[data-call="copy"] { font-size: 16.5px; }
+  #queue .q-call[data-call="again"] svg { display: none; }
+}
+
+/* ---------- live: measuring ---------- */
+
+/* While the script works out how tall a card must be, all of them are here, unseen, and every side takes its natural
+   height, with the clues closed */
+#queue .is-live.is-measuring .q-card[data-at] { display: block; visibility: hidden; }
+#queue .is-live.is-measuring .q-card[data-at] .q-back { display: grid; }
+#queue .is-live.is-measuring .q-face { inset: 0 0 auto 0; height: auto; }
+#queue .is-live.is-measuring .q-clue[class] .q-ask { display: flex; }
+#queue .is-live.is-measuring .q-clue[class] .q-find { display: flex; position: absolute; left: 0; right: 0; top: 0; }
+@container queue (min-width: 560px) { #queue .is-live.is-measuring .q-clue[class] .q-find { position: static; } }
+#queue .q-probe { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; font-size: 100px; font-weight: 680; letter-spacing: -0.032em; white-space: pre; height: 0; overflow: hidden; }
+#queue .q-probe span { position: absolute; }

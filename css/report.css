@@ -1,0 +1,234 @@
+/* "This page took notes on you." The raw log is a wall of small lines, the report is one sheet of paper on top of it.
+   It is the last dark place on the page: under the end of the sheet the morning begins. */
+
+#report {
+  --row: 22px; /* one line of the log */
+  --sheet: clamp(540px, 44.6vw, 640px);
+  --in: 44px; /* from the edge of the paper to the text */
+  --side: 82px; /* the margin on the paper: times, and how many lines are behind a sentence */
+  --left: max(var(--gutter), 50% - 620px); /* where the text of the whole page starts */
+  padding: 0; overflow: clip; z-index: 1;
+  border-radius: clamp(28px, 4vw, 60px) clamp(28px, 4vw, 60px) 0 0; margin-top: calc(-1 * clamp(28px, 4vw, 60px));
+}
+
+/* ---------- which of the three is shown ---------- */
+
+#report .r-off, #report .r-lost { padding-block: clamp(88px, 11vw, 150px); color: var(--ink-2); }
+#report .r-lost, html:not(.js) #report .r-live, html:is(.js, .lost) #report .r-off, #report.plain .r-live { display: none; }
+html.lost #report .r-lost, #report.plain .r-lost { display: block; }
+
+/* ---------- what this is ---------- */
+
+#report .r-live { display: grid; }
+#report .r-intro, #report .r-desk { grid-area: 1 / 1; position: relative; padding-block: clamp(104px, 11vw, 168px); }
+#report .r-intro { z-index: 1; pointer-events: none; align-self: start; transition: opacity 0.2s linear; }
+#report .r-intro > * { max-width: calc(100% - var(--sheet) - 40px); position: relative; }
+#report .d1 { font-size: clamp(52px, 5.75vw / var(--z, 1), 84px); line-height: 1; margin-left: -0.04em; }
+#report .d1 > span::before { content: "\a"; white-space: pre; } /* a new line each, in one block: Safari cuts selected letters off between blocks */
+#report .d1, #report .r-title { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#report .r-wheels { white-space: nowrap; }
+#report .r-wheel { position: relative; display: inline-block; box-sizing: content-box; padding: 0 0.5em; margin: 0 -0.5em; clip-path: inset(0); color: transparent; transition: width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); } /* padding: a figure is a little wider than its place, and Safari shows nothing outside of the box */
+#report .r-wheel b { position: absolute; left: 0.5em; top: 0; font-weight: inherit; white-space: pre; color: var(--ink); will-change: transform; }
+#report .r-count .sr, #report .r-wheel b { -webkit-user-select: none; user-select: none; } /* in what somebody copies, the number is there once */
+#report .lead { margin-top: clamp(20px, 2vw, 30px); max-width: min(25em, 100% - var(--sheet) - 40px); font-size: clamp(18px, 1.45vw, 21px); }
+#report .r-hint { margin-top: 18px; font-size: 16px; font-weight: 560; color: var(--shallow); }
+#report .r-tap { display: none; }
+@media (hover: none), (max-width: 1099px) { /* as in js/report/proof.js */
+  #report .r-tap { display: inline; }
+  #report .r-point { display: none; }
+}
+
+/* behind the words the wall is dark */
+#report .r-intro::before {
+  content: ""; position: absolute; top: 0; bottom: -40px; left: -100vw; width: calc(100vw + var(--left) + 588px);
+  background: linear-gradient(var(--petrol) calc(100% - 150px), transparent);
+}
+
+/* ---------- the wall ---------- */
+
+#report .r-wall { position: absolute; z-index: 0; inset: 0; }
+#report .r-view { position: sticky; top: 0; height: 100svh; overflow: clip; contain: strict; transition: opacity 0.3s linear; }
+#report.has-proof .r-view { opacity: 0.42; }
+#report .r-col { position: absolute; bottom: 0; left: var(--left); width: 576px; color: #55888d; }
+#report .r-now { color: #6fa3a5; }
+#report .r-line {
+  height: var(--row); line-height: var(--row); overflow: clip; white-space: pre; text-overflow: ellipsis;
+  font-family: var(--mono); font-stretch: 80%; font-size: 13px; letter-spacing: -0.02em; font-feature-settings: "liga" 0;
+}
+#report .r-col .r-line { contain: strict; }
+#report .r-line b { font-weight: 400; color: #86bcbb; }
+#report .r-now .r-line:last-child, #report .r-now .r-line:last-child b { color: var(--ink); }
+#report .r-wall::after { content: ""; position: absolute; inset: 0 0 auto; height: 130px; background: linear-gradient(var(--petrol) 20%, transparent); }
+
+/* ---------- the sheet ---------- */
+
+#report .r-desk { z-index: 2; display: flex; justify-content: flex-end; pointer-events: none; }
+#report .r-desk::before { /* the morning */
+  content: ""; position: absolute; z-index: -1; bottom: 0; left: 50%; width: 100vw; translate: -50%; height: 700px;
+  background: linear-gradient(transparent, var(--petrol) 18%, #0c2c34 38%, #1f6a71 62%, #6fbdbb 84%, var(--shallow));
+}
+#report .r-sheet {
+  --round: 30px;
+  position: relative; isolation: isolate; flex: none; width: var(--sheet); min-height: 1380px; pointer-events: auto;
+  display: flex; flex-direction: column;
+  color: #05171c; --ink: #05171c; --ink-2: #35525a; --bg: #fff; --line: rgba(5, 23, 28, 0.14); color-scheme: light;
+}
+#report .r-paper {
+  position: absolute; z-index: -1; inset: 0; border-radius: var(--round); background: linear-gradient(140deg, #ffffff 45%, #eff6f5);
+  box-shadow: 1px 1px 0 #d2e0de, 2px 3px 0 #a5bbb9, 0 40px 80px -20px rgba(0, 0, 0, 0.5);
+}
+#report .r-head { position: relative; padding: 34px var(--in) 14px; }
+#report .r-meta { display: flex; justify-content: space-between; gap: 20px; font-size: 15px; font-weight: 600; }
+#report .r-meta span + span { color: var(--ink-2); font-weight: 480; }
+#report .r-title { font-size: 62px; line-height: 1; font-weight: 660; font-stretch: 125%; letter-spacing: -0.045em; margin: 30px 0 0 -0.04em; }
+#report .r-when { margin-top: 18px; font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+#report .r-part h4 { position: relative; padding: 38px var(--in) 6px; font-size: 19px; line-height: 1.25; font-weight: 640; font-stretch: 116%; letter-spacing: -0.02em; }
+
+#report .r-part h4::before, #report .r-end::before { content: ""; position: absolute; left: var(--in); right: var(--in); top: 20px; border-top: 1px solid var(--line); }
+
+/* a row: the margin, and the sentence. All of it can be pressed */
+#report .r-row { --lh: 25px; position: relative; font-size: 17px; line-height: var(--lh); }
+#report .r-text { position: relative; min-height: 44px; }
+#report .r-say { display: flex; align-items: flex-start; width: 100%; min-height: inherit; padding: 6px var(--in) 6px calc(var(--in) + var(--side)); text-align: left; line-height: inherit; text-wrap: pretty; } /* as high as its row, and the words stay at the top */
+#report .r-last { white-space: nowrap; }
+#report .r-say, #report .r-take .btn { scroll-margin-bottom: 60px; } /* Tab brings them well into sight */
+#report .r-say::after { content: ""; position: absolute; inset: 0 12px 0 10px; border-radius: 10px; }
+#report .r-say:focus-visible { outline: none; }
+#report .r-say:focus-visible::after { outline: 3px solid var(--lagoon); }
+#report .r-time, #report .r-ref { position: absolute; left: var(--in); top: 6px; font-size: 15px; font-variant-numeric: tabular-nums; }
+#report .r-time { color: var(--ink-2); font-weight: 480; }
+#report .r-ref { color: var(--lagoon); font-weight: 560; font-size: 14px; }
+#report .r-happened .r-text { min-height: calc(2 * var(--lh) + 12px); }
+#report .r-happened .r-ref { top: calc(6px + 0.92 * var(--lh)); }
+#report .r-summary, #report .r-verdict { --lh: 29px; font-size: 21px; font-weight: 520; letter-spacing: -0.014em; }
+#report .r-summary .r-say, #report .r-status .r-say { padding-left: var(--in); }
+#report .r-summary .r-ref, #report .r-status .r-ref { position: static; margin-left: 3px; letter-spacing: 0; white-space: nowrap; }
+
+/* a marker pen: out of the log, over the edge of the paper and along the sentence, in one stroke */
+#report .r-mark {
+  --edge: calc(var(--in) + var(--side)); /* it begins at the edge of the paper */
+  margin-left: calc(-1 * var(--edge)); padding: 0 0 2px var(--edge); /* 2px: two marked lines touch, on every display */
+  background: linear-gradient(var(--mark), var(--mark)) 0 0 / 0% 100% no-repeat; transition: background-size 0.3s ease-out;
+}
+#report .r-summary .r-mark, #report .r-status .r-mark { --edge: var(--in); }
+#report .on .r-mark { background-size: 100% 100%; }
+#report .on .r-ref { color: #14565b; }
+
+/* ---------- the first time: see js/report/show.js ---------- */
+
+#report .r-stream { position: absolute; z-index: -2; left: 0; right: 0; top: calc(-1 * clamp(104px, 11vw, 168px)); overflow: clip; color: #6fa3a5; background: linear-gradient(90deg, transparent, var(--petrol) 30px calc(100% - 30px), transparent); }
+#report .r-stream .r-line { padding-left: var(--in); }
+@media (min-width: 1100px) { #report .r-stream .r-line { padding-right: 44px; } } /* so that a line ends before the next column of the wall begins */
+#report .r-tape { will-change: transform; }
+#report .r-wait > :not(.r-stream, .r-caught), #report .r-wait .r-stamp { opacity: 0; }
+#report .r-wait .r-paper, #report .r-wait .r-part { opacity: 1; }
+#report .r-wait .r-paper { opacity: 0; }
+#report .r-wait :is(.r-head, h4, .r-row, .r-take, .r-end) { background: #fff; transform-origin: 50% 0; box-shadow: 0 1px 0 rgba(5, 23, 28, 0.07); opacity: 0; }
+#report .r-wait .r-end .r-row { opacity: 1; box-shadow: none; }
+#report .r-wait .r-head { border-radius: var(--round) var(--round) 0 0; }
+#report .r-wait .r-end { border-radius: 0 0 var(--round) var(--round); }
+#report .r-caught { position: absolute; inset: 0; pointer-events: none; }
+#report .r-caught .r-line { position: absolute; left: 0; right: 0; height: 26px; line-height: 26px; padding-left: var(--in); background: var(--mark); color: #05171c; opacity: 0; }
+#report .r-caught b { color: inherit; font-weight: 600; }
+
+/* ---------- what is behind a sentence ---------- */
+
+#report .r-proof {
+  position: absolute; z-index: 1; right: 100%; top: calc(6px + (var(--lh) - var(--row)) / 2 - var(--k, 0) * var(--row)); width: calc(var(--free, 600px) + 12px);
+  background: var(--petrol); color: #7fb2b2;
+}
+#report .r-proof::before, #report .r-proof::after { content: ""; position: absolute; left: 0; right: 0; height: 30px; background: linear-gradient(transparent, var(--petrol)); }
+#report .r-proof::before { bottom: 100%; }
+#report .r-proof::after { top: 100%; transform: scaleY(-1); }
+#report .r-proof.r-cut::before, #report .r-proof.r-cut::after { height: 12px; background: var(--petrol); border-radius: 14px 0 0; }
+#report.r-over .r-intro { opacity: 0; }
+#report .r-proof .r-line { padding-left: 12px; }
+#report .r-proof .r-hit { background: var(--mark); color: #05171c; }
+#report .r-proof .r-hit b { color: inherit; font-weight: 600; }
+
+/* ---------- the stamp ---------- */
+
+#report .r-stamp { position: absolute; right: 30px; top: 76px; width: 206px; color: var(--lagoon); rotate: -8deg; }
+@media (min-width: 1100px) { /* the sheet is narrower on a small desk, and the two have to fit next to each other */
+  #report .r-title { font-size: calc(var(--sheet) * 0.097); }
+  #report .r-stamp { width: calc(var(--sheet) * 0.322); }
+}
+
+/* ---------- the end of the sheet ---------- */
+
+#report .r-take { padding: 14px var(--in) 0; }
+#report .r-take .btn { min-height: 44px; padding: 0 20px; font-size: 15px; }
+#report .r-take .btn:first-child { min-width: 9em; }
+#report .r-plain { width: 100%; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 400 13px/1.5 var(--mono); font-stretch: 80%; resize: vertical; }
+#report .r-end { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: end; padding: 38px 0 30px; }
+#report .r-red { position: relative; padding: 4px var(--in) 0 calc(var(--in) + 27px); font-size: 17px; line-height: 25px; }
+#report .r-red::before { content: ""; position: absolute; left: calc(var(--in) + 1px); top: 8px; width: 13px; height: 17px; border-radius: 3px; background: var(--signal); }
+#report .r-status { --lh: 38px; font-size: 30px; font-weight: 640; font-stretch: 116%; letter-spacing: -0.03em; }
+#report .r-status .r-say { text-wrap: balance; }
+
+/* ---------- narrower than a desk: one column, and what is behind a sentence opens under it ---------- */
+
+@media (max-width: 1099px) {
+  #report { --sheet: min(100%, 680px); --in: clamp(20px, 5.4vw, 44px); --left: var(--gutter); }
+  #report .r-live { display: block; }
+  #report .r-intro { padding-block: clamp(92px, 13vw, 130px) 0; }
+  #report .r-intro::before { display: none; }
+  #report .r-intro > *, #report .lead { max-width: 30em; }
+  #report .d1 { font-size: clamp(38px, 13vw, 92px); }
+  #report .r-wall { position: relative; inset: auto; height: 198px; margin-top: 26px; }
+  #report .r-view { position: absolute; inset: 0; height: auto; }
+  #report.has-proof .r-view { opacity: 1; }
+  #report .r-wall::after { height: 70px; }
+  #report .r-stream { top: 0; }
+  #report .r-desk { justify-content: center; padding-block: 26px clamp(72px, 11vw, 120px); }
+  #report .r-sheet { --round: 26px; min-height: 1700px; }
+  #report .r-paper { box-shadow: 1px 1px 0 #d2e0de, 2px 3px 0 #a5bbb9, 0 26px 44px -20px rgba(0, 0, 0, 0.5); }
+  #report .r-proof { position: static; width: auto; margin: 4px 10px 12px; padding: 10px 0; border-radius: 14px; background: var(--petrol); }
+  #report .r-proof::before, #report .r-proof::after { display: none; }
+}
+@media (max-width: 640px) {
+  #report { --side: 0px; }
+  #report .r-head { padding-top: 24px; }
+  #report .r-meta { gap: 10px; font-size: clamp(13px, 4vw, 15px); white-space: nowrap; flex-wrap: wrap; }
+  #report .r-title { font-size: clamp(36px, 12.4vw, 56px); margin-top: 24px; }
+  #report .r-when { font-size: clamp(14px, 4.35vw, 17px); }
+  #report .r-stamp { width: clamp(92px, 30.2vw, 136px); right: 3.4vw; top: clamp(114px, 31.4vw, 140px); }
+  #report .r-happened .r-say { padding-top: 28px; }
+  #report .r-happened .r-text { min-height: 44px; }
+  #report .r-ref { position: static; margin-left: 2px; white-space: nowrap; }
+  #report .r-row .r-mark { --edge: 0px; }
+  #report .r-last { white-space: normal; } /* here the last word is never alone: how many lines there are stands behind it */
+  #report .r-line { white-space: nowrap; } /* without the columns more of a line can be read */
+  #report .r-proof .r-line { height: auto; padding: 2px 12px; white-space: normal; line-height: 19px; overflow-wrap: anywhere; }
+}
+
+/* ---------- on real paper: js/report/paper.js. Without the class print-report printing gives the résumé ---------- */
+
+#report-print { display: none; }
+@media print {
+  .print-report #sheet { display: none !important; }
+  .print-report body > #report-print { display: flex !important; flex-direction: column; min-height: 248mm; color: #05171c; font-size: 9.2pt; line-height: 1.36; }
+  #report-print header { position: relative; }
+  #report-print .p-meta { display: flex; justify-content: space-between; font-size: 9pt; font-weight: 600; }
+  #report-print h2 { font-size: 36pt; line-height: 1; font-weight: 660; font-stretch: 125%; letter-spacing: -0.045em; margin: 12pt 0 0 -0.04em; }
+  #report-print .p-when { margin-top: 7pt; font-size: 10pt; color: #35525a; }
+  #report-print .p-stamp { position: absolute; right: 5pt; top: 22pt; width: 124pt; color: #1f7a80; rotate: -7deg; }
+  #report-print .p-sum { margin: 13pt 0 12pt; font-size: 13.4pt; line-height: 1.32; font-weight: 520; letter-spacing: -0.012em; text-wrap: balance; }
+  #report-print section { padding: 7pt 0 10pt; border-top: 0.6pt solid #b9c9c9; }
+  #report-print h3 { font-size: 10.6pt; line-height: 1.25; font-weight: 640; font-stretch: 112%; letter-spacing: -0.015em; margin-bottom: 4pt; }
+  #report-print ul { display: grid; gap: 4.4pt; }
+  #report-print li p { text-wrap: pretty; }
+  /* the timeline: when, what, and the first line that says so */
+  #report-print .p-happened li { display: grid; grid-template-columns: 15mm minmax(0, 1fr) 55mm; gap: 0 4mm; align-items: baseline; }
+  #report-print .p-time { white-space: nowrap; color: #35525a; font-variant-numeric: tabular-nums; }
+  #report-print .p-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 9mm; font-size: 8.8pt; line-height: 1.35; }
+  #report-print .p-two ul { gap: 3.6pt; }
+  #report-print .p-verdict p:first-child { font-size: 10.8pt; line-height: 1.32; font-weight: 560; letter-spacing: -0.01em; }
+  #report-print .p-line { display: flex; white-space: pre; font: 400 6.6pt/1.4 var(--mono); font-stretch: 80%; letter-spacing: -0.02em; color: #4f6b71; }
+  #report-print .p-line span { overflow: hidden; text-overflow: ellipsis; }
+  #report-print .p-status { padding-top: 8pt; border-top: 0.6pt solid #b9c9c9; }
+  #report-print .p-status b { display: block; font-size: 14pt; line-height: 1.3; font-weight: 640; font-stretch: 112%; letter-spacing: -0.02em; }
+  #report-print footer { margin-top: auto; padding-top: 10pt; display: flex; justify-content: space-between; align-items: end; gap: 10mm; font-size: 8.8pt; line-height: 1.45; }
+  #report-print footer span + span { margin-left: 4mm; }
+  #report-print footer p + p { max-width: 74mm; text-align: right; color: #35525a; font-size: 7.8pt; }
+}

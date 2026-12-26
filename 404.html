@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page not found</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05171c">
+<meta name="robots" content="noindex">
+<!-- GitHub Pages shows this page for every wrong address, however deep, so links start from the site's own folder. -->
+<base href="/">
+<link rel="shortcut icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/base.css">
+<style>
+  body { min-height: 100svh; display: grid; grid-template-rows: 1fr auto; background: #05171c; color: #effaf8; }
+  :root { --moon: clamp(14px, 4svh, 60px); --wide: min(100vw - 2 * var(--gutter, 20px), 1080px, max(280px, (84svh - 216px) * 2.077)); } /* the words below fit in, too */
+  .tower { align-self: end; width: var(--wide); margin: 0 auto; padding-top: calc(var(--moon) + 40px); }
+  svg { display: block; width: 100%; border-radius: clamp(14px, 2vw, 26px) clamp(14px, 2vw, 26px) 0 0; }
+  @media (max-width: 640px) { svg { aspect-ratio: 760 / 520; } } /* nearer: four empty columns of windows are cut off at each side */
+  .moon { position: absolute; right: 14vw; top: var(--moon); width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 7px -4px 0 0 #dff3f1; }
+  .wrong { filter: drop-shadow(0 0 10px #ff4b2e); animation: wrong 2.4s ease-in-out infinite; }
+  @keyframes wrong { 50% { opacity: 0.72; } }
+  @media (prefers-reduced-motion: reduce) { .wrong { animation: none; } }
+  main { background: linear-gradient(#0b252c, #05171c); padding: clamp(28px, 5svh, 56px) var(--gutter, 20px) clamp(36px, 7svh, 72px); }
+  main > div { max-width: var(--wide); margin: 0 auto; }
+  @media (max-height: 560px) { main { padding-block: 18px; } main > div { max-width: none; text-align: center; } }
+  h1 { font-size: clamp(30px, var(--wide) / 15.6, 58px); font-weight: 680; font-stretch: 125%; letter-spacing: -0.03em; line-height: 1.04; margin: 0; text-wrap: balance; }
+  p { margin: 14px 0 26px; font-size: 18px; color: #9dbdbd; }
+</style>
+</head>
+<body class="night">
+<div class="moon"></div>
+<div class="tower">
+  <svg viewBox="0 0 1080 520" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A dark tower at night. The lit windows spell 404, and one window in the middle is red.">
+    <defs><pattern id="w" width="40" height="40" patternUnits="userSpaceOnUse"><path fill="#0a2229" d="M0 0h40v40H0z"/><path fill="#12343d" d="M7 6h26v28H7z"/><path fill="#05171c" d="M7 6h26v3H7z"/></pattern></defs>
+    <path fill="url(#w)" d="M0 0h1080v520H0z"/>
+    <path fill="#1c4a55" d="M167 6h26v28h-26zM407 6h26v28h-26zM687 6h26v28h-26zM1007 6h26v28h-26zM1047 6h26v28h-26zM87 46h26v28h-26zM207 86h26v28h-26zM327 86h26v28h-26zM687 126h26v28h-26zM927 166h26v28h-26zM167 246h26v28h-26zM647 246h26v28h-26zM127 286h26v28h-26zM567 286h26v28h-26zM927 286h26v28h-26zM247 326h26v28h-26zM727 326h26v28h-26zM1047 326h26v28h-26zM927 366h26v28h-26zM87 406h26v28h-26zM167 406h26v28h-26zM207 406h26v28h-26zM287 406h26v28h-26zM367 406h26v28h-26zM607 446h26v28h-26zM1007 446h26v28h-26zM447 486h26v28h-26z"/>
+    <path fill="#ffe3b8" d="M207 286h26v28h-26zM247 286h26v28h-26zM287 166h26v28h-26zM287 286h26v28h-26zM327 166h26v28h-26zM327 206h26v28h-26zM327 246h26v28h-26zM327 286h26v28h-26zM367 286h26v28h-26zM447 166h26v28h-26zM447 206h26v28h-26zM447 286h26v28h-26zM447 326h26v28h-26zM487 126h26v28h-26zM487 366h26v28h-26zM527 366h26v28h-26zM567 126h26v28h-26zM567 366h26v28h-26zM607 166h26v28h-26zM607 286h26v28h-26zM607 326h26v28h-26zM687 286h26v28h-26zM727 206h26v28h-26zM727 286h26v28h-26zM767 286h26v28h-26zM807 126h26v28h-26zM807 166h26v28h-26zM807 206h26v28h-26z"/>
+    <path fill="#ffd394" d="M207 246h26v28h-26zM327 126h26v28h-26zM607 206h26v28h-26zM687 246h26v28h-26zM767 166h26v28h-26zM807 326h26v28h-26z"/>
+    <path fill="#fff1d6" d="M247 206h26v28h-26zM327 326h26v28h-26zM327 366h26v28h-26zM447 246h26v28h-26zM527 126h26v28h-26zM607 246h26v28h-26zM807 246h26v28h-26zM807 286h26v28h-26zM807 366h26v28h-26zM847 286h26v28h-26z"/>
+    <path class="wrong" fill="#ff4b2e" d="M527 246h26v28h-26z"/>
+  </svg>
+</div>
+<main>
+  <div>
+    <h1>The host is up. The page is not.</h1>
+    <p>There is nothing at this address. Everything else still works.</p>
+    <a class="btn" href="./">Back to the city</a>
+  </div>
+</main>
+<script>document.querySelector('a.btn').search = location.search;</script>
+</body>
+</html>

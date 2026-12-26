@@ -1,0 +1,13 @@
+# Installed packages
+node_modules/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Screenshots and scratch
+.DS_Store
+img/coins*.png
+img/city-*.png

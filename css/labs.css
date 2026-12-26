@@ -1,0 +1,187 @@
+/* Labs: a printed poster in two inks. Petrol on vermilion, white only for light, flags and the attacker's piece. */
+
+#labs { overflow: clip; padding-top: clamp(94px, 7.4vw, 140px); }
+
+/* ---------- the headline and the 200 machines ---------- */
+
+#labs .top { position: relative; padding-inline: var(--gutter); }
+#labs h2 { font-family: "Mona Sans Headline", var(--sans); font-stretch: 125%; font-weight: 660; letter-spacing: -0.035em; font-size: clamp(30px, 3.3vw / var(--z, 1), 72px); line-height: 1.02; text-wrap: balance; }
+#labs .big, #labs .n, #labs .rest { display: block; }
+#labs .big { overflow-wrap: normal; }
+#labs .n { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-size: calc(24vw / var(--z, 1)); line-height: 0.73; font-stretch: 109.5%; font-weight: 800; letter-spacing: -0.052em; margin-left: -0.0236em; }
+#labs .top .lead { color: var(--ink); font-weight: 480; font-size: clamp(17px, 1.4vw, 28px); }
+
+#labs .field { position: relative; }
+#labs .field canvas { position: absolute; left: 0; width: 100%; max-width: none; touch-action: pan-y; }
+#labs .tally { position: absolute; right: var(--gutter); bottom: 0; width: 18.8vw; z-index: 1; } /* in front of the safe's lid, which jumps up to here */
+#labs .count { position: relative; }
+#labs .now { display: block; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-size: calc(10.2vw / var(--z, 1)); line-height: 0.76; font-stretch: 109.5%; font-weight: 800; letter-spacing: -0.052em; margin-left: -0.03em; }
+#labs .of { display: block; font-size: clamp(16px, 1.3vw, 24px); line-height: 1.25; font-weight: 580; margin-top: 0.8em; }
+#labs .why { position: absolute; left: 0; bottom: 0; width: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-size: clamp(20px, 2.15vw, 48px); line-height: 1.06; font-stretch: 125%; font-weight: 660; letter-spacing: -0.03em; }
+#labs .why span { display: block; text-wrap: balance; }
+#labs .live .tally .all { margin-top: 16px; }
+
+/* The number counts up to 200. When they line up it makes room for the words. */
+#labs .now, #labs .of { transition: opacity 0.25s, visibility 0.25s; }
+#labs .why { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+#labs .spelt :is(.now, .of) { opacity: 0; visibility: hidden; }
+#labs .spelt .why { opacity: 1; visibility: visible; transition: opacity 0.6s 1.5s, visibility 0.6s 1.5s; }
+@media (prefers-reduced-motion: reduce) { #labs .spelt .why { transition: none; } }
+
+@media (min-width: 900px) {
+  #labs .top { min-height: 17.6vw; padding-left: calc(var(--gutter) + 64vw); }
+  #labs .big { position: absolute; left: var(--gutter); top: 0; display: flex; gap: 1.6vw; }
+  #labs .top .lead { margin-top: 1.1em; }
+}
+@media (max-width: 899px) {
+  #labs .n { font-size: calc(36.5vw / var(--z, 1)); }
+  #labs h2 { font-size: clamp(33px, 6.4vw / var(--z, 1), 56px); }
+  #labs .rest { margin-top: 0.5em; }
+  #labs .top .lead { margin-top: 1em; }
+  #labs .tally { left: var(--gutter); width: auto; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 16px; }
+  #labs .now { font-size: min(0.53 * (100vw / var(--z, 1) - 209px), 130px); } /* what the button beside it leaves free */
+  #labs .why { font-size: clamp(18px, 5.4vw, 34px); }
+  #labs .live .tally .all { margin: 0 0 4px; }
+}
+
+/* ---------- the path ---------- */
+
+#labs .path { position: relative; margin-top: clamp(72px, 9vw, 176px); }
+#labs .path canvas { position: absolute; left: 0; width: 100%; max-width: none; }
+#labs .intro { position: relative; padding-inline: var(--gutter); }
+#labs .intro p { margin-top: 1em; font-size: clamp(17px, 1.3vw, 22px); line-height: 1.42; font-weight: 480; max-width: 26em; text-wrap: pretty; }
+
+#labs .who { font-size: 15px; font-weight: 560; line-height: 1.3; }
+#labs h4, #labs .ev { font-family: "Mona Sans Headline", var(--sans); font-size: clamp(25px, 2.3vw, 36px); line-height: 1.06; font-weight: 660; font-stretch: 118%; letter-spacing: -0.025em; margin-top: 0.35em; text-wrap: balance; }
+#labs h4 .mono, #labs h4 .aka { display: inline-block; vertical-align: 0.12em; font-size: 14px; font-weight: 480; line-height: 1.2; letter-spacing: -0.01em; }
+#labs h4 .aka { font-stretch: 100%; }
+#labs .hop .act, #labs .hop .saw, #labs .hop p.end { font-size: 17px; line-height: 1.45; font-weight: 480; margin-top: 0.7em; text-wrap: pretty; }
+#labs .hop .act .mono { font-size: 0.86em; font-weight: 500; line-height: inherit; }
+#labs .logs { background: var(--ink); color: #eef8f6; border-radius: var(--r-l); padding: 26px; }
+#labs .does { padding-block: 26px; }
+#labs .stop b, #labs .whole b { font-weight: 640; }
+#labs .stop .mono, #labs .whole .mono { display: block; }
+#labs .whole { line-height: 1.25; }
+
+/* what only exists while the script runs */
+#labs .live .hop > div { display: flex; flex-direction: column; align-items: flex-start; }
+#labs .live .hop, #labs .live .hop > div { transition: none !important; } /* shown at once, so that focus can move into it */
+#labs .live .btn { margin-top: auto; }
+#labs .live .hop .saw, #labs .live .hop .hit, #labs .live .hop .end { display: none; }
+#labs .live .trapped .act, #labs .live .trapped .ev, #labs .live .trapped h4 { display: none; }
+#labs .live .trapped .saw, #labs .live .trapped .hit, #labs .live .trapped .end { display: block; }
+#labs .stop-it { background: #ffffff; color: var(--ink); }
+#labs .stop-it:focus-visible { outline-color: #eef8f6; }
+#labs .pawn:focus-visible { box-shadow: 0 0 0 9px #ffffff; }
+#labs .stop button { text-align: left; line-height: 1.25; padding: 4px 0; }
+#labs .pawn { position: absolute; left: -34px; top: -46px; width: 68px; height: 92px; touch-action: none; cursor: grab; border-radius: 30px; -webkit-user-select: none; user-select: none; }
+#labs .held .pawn { cursor: grabbing; }
+
+/* one hop at a time, always in the same place */
+#labs .wide .route, #labs .mid .route { display: grid; }
+#labs .wide .hop, #labs .mid .hop { grid-area: 1 / 1; display: grid; grid-template-columns: 1fr 1.08fr; gap: 26px; visibility: hidden; }
+#labs .wide .hop.on, #labs .mid .hop.on { visibility: visible; }
+#labs .wide .stop, #labs .mid .stop, #labs .wide .whole, #labs .mid .whole { position: absolute; width: max-content; max-width: 7em; text-align: center; z-index: 1; }
+#labs .wide .stop button, #labs .mid .stop button { text-align: center; }
+#labs .wide .stop[data-at="4"], #labs .wide .stop[data-at="4"] button, #labs .mid .stop[data-at="4"], #labs .mid .stop[data-at="4"] button { text-align: right; }
+#labs .wide .whole, #labs .mid .whole { max-width: none; }
+#labs .wide .intro { position: absolute; left: 0; top: 0; width: 47vw; }
+#labs .wide .route { position: absolute; right: var(--gutter); bottom: 0; width: 44vw; }
+#labs .mid .intro { position: absolute; left: 0; top: 0; width: 62vw; }
+#labs .mid .route { position: relative; margin: 20px var(--gutter) 0; }
+#labs .live .hop .act, #labs .live .hop .saw, #labs .live .hop p.end { margin-bottom: 22px; }
+
+@media (min-width: 1200px) {
+  #labs .wide .stop { max-width: 11em; }
+  #labs .ev { margin-right: -14px; } /* so that "Caught at hop 4", a little wider than hop 1, is one line as well */
+}
+
+/* phone: stepping stones down the left, every text beside its hop */
+/* the list lies over the drawing, and lets through any tap that is not on a text or a button */
+#labs .tall .route { position: relative; pointer-events: none; padding: 0 var(--gutter) 0 0; }
+#labs .tall .hop > div, #labs .tall .stop button { pointer-events: auto; }
+#labs .tall .stop { min-height: 158px; padding: 58px 0 0 calc(28vw + 14px); display: flex; align-items: center; }
+#labs .tall .hop { padding-left: calc(20.5vw + 14px); }
+#labs .tall .hop[data-hop="0"] .btn, #labs .tall .hop[data-hop="0"] .logs { display: none; }
+#labs .tall .does { padding-block: 4px 18px; }
+#labs .tall .logs { padding: 20px 20px 22px; border-radius: 24px; }
+#labs .tall .hop .act, #labs .tall .hop .saw, #labs .tall .hop p.end { font-size: 16px; margin-bottom: 18px; }
+#labs .tall .hop[data-hop="0"] .act { margin-bottom: 0; }
+#labs .tall .whole { padding-left: var(--gutter); text-align: center; }
+
+/* ---------- without the script ---------- */
+
+/* The crowd is a printed picture, and the path is one thick line with five stations, the texts beside it. */
+#labs .live .still, #labs .live .pic, #labs .field:not(.live) canvas { display: none; }
+#labs .still { width: 100%; height: auto; margin-top: 3vw; }
+#labs .pic { flex: none; width: 124px; overflow: visible; }
+#labs .path:not(.live) .route { position: relative; padding: 56px var(--gutter) 0; }
+#labs .path:not(.live) .route::before { content: ""; position: absolute; left: calc(var(--gutter) + 54px); top: 130px; bottom: 120px; width: 16px; background: var(--ink); }
+#labs .path:not(.live) .stop { position: relative; display: flex; align-items: center; gap: 24px; min-height: 150px; line-height: 1.3; }
+#labs .path:not(.live) .hop { padding: 0 0 30px 148px; max-width: 1080px; }
+#labs .path:not(.live) .whole { padding-left: 148px; }
+#labs .path:not(.live) .hit, #labs .path:not(.live) .end { display: none; }
+@media (min-width: 900px) { #labs .path:not(.live) .hop { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; } }
+@media (max-width: 559px) {
+  #labs .pic { width: 84px; }
+  #labs .path:not(.live) .route::before { left: calc(var(--gutter) + 36px); width: 12px; }
+  #labs .path:not(.live) .hop, #labs .path:not(.live) .whole { padding-left: 76px; }
+}
+
+/* ---------- until the script runs ---------- */
+
+/* The drawings come in a moment. Until then both parts are empty, and as tall as they are going to be, so that
+   nothing below them moves. The numbers are those of the two layout() functions in js/sections/labs.js. */
+.js #labs:not(.plain) .field:not(.live), .js #labs:not(.plain) .path:not(.live) { overflow: hidden; visibility: hidden; }
+.js #labs:not(.plain) .path:not(.live) .intro { visibility: visible; } /* these words already stand where they stay */
+
+/* the crowd: so many rows, for so many machines in a row (RANKS in the script), and below 900 px the counter under it */
+#labs { --crowd: calc(157.54% + min(41.8vw - 87.4px, 98.8px) + 29.9px); }
+@media (min-width: 560px) { #labs { --crowd: calc(43.68% + 147.6px); } }
+@media (min-width: 900px) { #labs { --crowd: 42.17%; } }
+@media (min-width: 1200px) { #labs { --crowd: 37.12%; } }
+@media (min-width: 1700px) { #labs { --crowd: 31.17%; } }
+@media (min-width: 2400px) { #labs { --crowd: 25.95%; } }
+@media (min-width: 2900px) { #labs { --crowd: 22.83%; } }
+.js #labs:not(.plain) .field:not(.live) { height: 0; padding-top: var(--crowd); }
+
+/* the path: the texts lie as they will, each with room for its button */
+.js #labs:not(.plain) .path:not(.live) .pic, .js #labs:not(.plain) .path:not(.live) .saw { display: none; }
+.js #labs:not(.plain) .path:not(.live) .hop > div { display: flex; flex-direction: column; align-items: flex-start; }
+.js #labs:not(.plain) .path:not(.live) .hop > div::after { content: ""; height: 48px; margin-top: 22px; }
+@media (max-width: 559px) {
+  .js #labs:not(.plain) .path:not(.live) .route { padding: 0 var(--gutter) 0 0; }
+  .js #labs:not(.plain) .path:not(.live) .stop { min-height: 158px; }
+  .js #labs:not(.plain) .path:not(.live) .hop { padding: 0 0 0 calc(20.5vw + 14px); }
+  .js #labs:not(.plain) .path:not(.live) .does { padding-block: 4px 18px; }
+  .js #labs:not(.plain) .path:not(.live) .logs { padding: 20px 20px 22px; }
+  .js #labs:not(.plain) .path:not(.live) .act { font-size: 16px; }
+  .js #labs:not(.plain) .path:not(.live) .hop > div::after { margin-top: 18px; }
+  .js #labs:not(.plain) .path:not(.live) .hop[data-hop="0"] .logs, .js #labs:not(.plain) .path:not(.live) .hop[data-hop="0"] .does::after { display: none; }
+  .js #labs:not(.plain) .path:not(.live) .whole { margin-top: calc(9.755 * min(100vw / 12.6, 40px) + 22px); }
+}
+/* In one place, one above the other: the panel is as tall as the longest of them, and that is a caught one.
+   Above it the climb, or the words and then the climb. --u is one unit of the drawing. */
+@media (min-width: 560px) {
+  .js #labs:not(.plain) .path:not(.live) { --fit: (100% - 24px) / 22.5; --u: min(var(--fit), 92px, max(var(--fit) * 0.8, (100vh - 30px) / 13.4)); display: grid; grid-template-columns: 100%; }
+  .js #labs:not(.plain) .path:not(.live)::before { content: ""; grid-area: 1 / 1; padding-top: calc(12.3 * var(--u)); }
+  .js #labs:not(.plain) .path:not(.live) .intro { grid-area: 1 / 1; width: 62vw; padding-bottom: calc(8.5 * var(--u)); }
+  .js #labs:not(.plain) .path:not(.live) .route { grid-area: 2 / 1; display: grid; margin: calc(0.85 * var(--u) + 87px) var(--gutter) 0; padding: 0; }
+  .js #labs:not(.plain) .path:not(.live) .hop { grid-area: 1 / 1; display: grid; grid-template-columns: 1fr 1.08fr; gap: 26px; max-width: none; padding: 0; }
+  .js #labs:not(.plain) .path:not(.live) .logs .hit, .js #labs:not(.plain) .path:not(.live) .logs .saw { display: block; }
+  .js #labs:not(.plain) .path:not(.live) .stop, .js #labs:not(.plain) .path:not(.live) .whole,
+  .js #labs:not(.plain) .path:not(.live) .logs .act, .js #labs:not(.plain) .path:not(.live) .logs .ev:not(.hit) { display: none; }
+}
+@media (min-width: 900px) {
+  .js #labs:not(.plain) .path:not(.live) { --fit: (100% - 68px) / 22.5; }
+  .js #labs:not(.plain) .path:not(.live) .intro { width: 47vw; padding-bottom: calc(6.5 * var(--u)); }
+  .js #labs:not(.plain) .path:not(.live) .route { width: 44vw; margin: max(24vw - 25% - 3.675 * var(--u), 77px - 5.15 * var(--u)) 0 0; }
+  .js #labs:not(.plain) .path:not(.live)::after { content: ""; grid-area: 2 / 1; padding-top: calc(0.85 * var(--u) + 67px); }
+}
+
+/* ---------- the last line ---------- */
+
+#labs .payoff { padding: clamp(72px, 9vw, 150px) var(--gutter) 0; }
+#labs .payoff .d1 { font-size: clamp(38px, 7.2vw, 150px); font-weight: 700; }
+@media (min-width: 560px) { #labs .payoff .d1 { margin-left: -0.04em; } }
+#labs .payoff .lead { margin-top: clamp(28px, 3.4vw, 56px); color: var(--ink); font-weight: 560; text-wrap: balance; }
