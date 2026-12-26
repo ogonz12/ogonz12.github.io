@@ -76,35 +76,6 @@ for (const card of $('shelf').querySelectorAll('.toy-card')) {
 /* ---------- résumé sheet ---------- */
 
 const sheet = $('sheet');
-function resumeText() {
-  const out = [];
-  const walk = (el) => {
-    for (const n of el.children) {
-      const s = n.textContent.replace(/\s+/g, ' ').trim(); // not innerText: a phone hides the dot between the addresses
-      if (n.matches('header, section, ul')) walk(n);
-      else if (n.matches('h3')) out.push('', s.toUpperCase());
-      else if (n.matches('h4')) out.push('', [...n.children].map((c) => c.innerText.trim()).join(' | '));
-      else if (n.matches('li')) out.push('- ' + s);
-      else out.push(s);
-    }
-  };
-  walk($('cv'));
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
-}
-const copyBtn = $('sheet-copy');
-let copied = 0;
-copyBtn.addEventListener('click', async () => {
-  let ok = true;
-  try { await navigator.clipboard.writeText(resumeText()); } catch {
-    ok = false;
-    getSelection().selectAllChildren($('cv')); // copying was refused: leave it selected instead
-  }
-  copyBtn.style.minWidth = getComputedStyle(copyBtn).width; // the buttons next to it stay where they are
-  copyBtn.textContent = ok ? 'Copied' : 'Selected';
-  $('sheet-said').textContent = ok ? 'Copied' : 'The text is selected. Press copy.';
-  clearTimeout(copied);
-  copied = setTimeout(() => { copyBtn.textContent = 'Copy as text'; copyBtn.style.minWidth = $('sheet-said').textContent = ''; }, 2200);
-});
 $('sheet-x').addEventListener('click', () => sheet.close());
 // On the screen a name stays on one line. On paper the spaces in it are plain ones, because a program that reads a PDF looks for those.
 addEventListener('beforeprint', () => {
@@ -114,7 +85,6 @@ addEventListener('beforeprint', () => {
 // The typeface for paper has to be here before somebody prints: it comes with the résumé, or with the first half of Ctrl+P.
 const ink = () => { for (const cut of ['400', '660', '660 expanded']) document.fonts?.load(`${cut} 16px Paper`).catch(() => {}); };
 addEventListener('keydown', (e) => { if (e.key === 'Control' || e.key === 'Meta') ink(); });
-if (window.self === window.top) { $('sheet-print').hidden = false; $('sheet-print').addEventListener('click', () => print()); } // frames may not print
 // A press beside the paper closes it. Not one that began in the text: whoever marks a line and goes too far wants to keep it.
 // Nor the second half of a double click: the first has opened the paper under it, or closed it over the button that opens it.
 let began = null, last = null, second = false; // last: the press before this one. A key has no place, so nothing is the second press after it
@@ -148,7 +118,7 @@ function route() {
   const id = location.hash.slice(1);
   if (id === 'resume' && !sheet.open) {
     hold('held', true); sheet.showModal(); sheet.scrollTop = 0;
-    if ($('sheet-print').offsetWidth) ink();
+    if (innerWidth > 600) ink(); // hardly anybody prints from a phone
     $('sheet-bar').focus({ preventScroll: true }); // not on the first button: Space and the arrows are to move the paper
   } else if (id !== 'resume' && sheet.open) { sent = true; sheet.close(); }
   const toy = TOYS.find((x) => x.id === id);

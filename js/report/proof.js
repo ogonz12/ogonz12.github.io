@@ -97,7 +97,7 @@ export function proofs(section, sheet, rows) {
     say.setAttribute('aria-expanded', 'true');
     if (reduced()) return;
     // everything below makes room: it is there at once and only looks as if it moved
-    const far = proof.offsetHeight + 16, later = [...sheet.querySelectorAll('.r-row, .r-part h4, .r-take, .r-end')].filter((el) => row.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !el.parentNode.closest('.r-end'));
+    const far = proof.offsetHeight + 16, later = [...sheet.querySelectorAll('.r-row, .r-part h4, .r-end')].filter((el) => row.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !el.parentNode.closest('.r-end'));
     proof.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
     for (const el of later) el.animate([{ transform: `translateY(${-far}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
   });

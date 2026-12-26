@@ -16,14 +16,14 @@ export function put(el, line) {
 }
 
 // A rubber stamp never takes ink everywhere: the specks are where it did not.
-export function stampOf(id) {
+function stampOf(id) {
   const rand = rng(11), n = (lo, hi) => (lo + rand() * (hi - lo)).toFixed(1);
   const dots = Array.from({ length: 110 }, () => `<circle cx="${n(0, 200)}" cy="${n(0, 90)}" r="${(0.3 + rand() ** 3 * 1.5).toFixed(2)}"/>`).join('');
   const thin = Array.from({ length: 9 }, () => { const x = +n(0, 190), y = +n(4, 86); return `<path d="M${x} ${y}l${n(6, 26)} ${n(-3, 3)}" stroke="#000" stroke-width="${n(0.3, 0.9)}"/>`; }).join('');
   return `<svg viewBox="0 0 200 90" aria-hidden="true"><mask id="${id}"><path fill="#fff" d="M0 0h200v90H0z"/>${dots}${thin}</mask><g mask="url(#${id})"><g fill="none" stroke="currentColor"><rect x="4" y="4" width="192" height="82" rx="15" stroke-width="5"/><rect x="12" y="12" width="176" height="66" rx="8" stroke-width="1.6"/></g><text x="100" y="59" text-anchor="middle" fill="currentColor" font-size="44" font-weight="820" letter-spacing="-1.6" style="font-stretch:118%">Benign</text></g></svg>`;
 }
 
-export const STATUS = /^(Status: [^.]+\.)\s*(.*)$/; // the last line: how it stands, and what is still open
+const STATUS = /^(Status: [^.]+\.)\s*(.*)$/; // the last line: how it stands, and what is still open
 let serial = 0;
 const tied = (text) => text.replace(/ (seconds?|minutes?|hours?|days?|feet|pixels|AM|PM)\b/g, '\u00a0$1'); // a number and its unit stay on one line
 const marked = (text) => { const [, start, end] = tied(text).match(/^(.+ )(\S+ \S+)$/) ?? [, tied(text)]; return h('span', { class: 'r-mark' }, start, end && h('span', { class: 'r-last' }, end)); }; // and no single word on the last

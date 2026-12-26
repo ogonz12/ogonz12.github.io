@@ -19,7 +19,7 @@ export function streamOf(sheet, lines) {
 
 // behind(piece): the raw line that a row of the sheet was made from, if it is a sentence. Resolves when all is in its place.
 export function perform({ sheet, stream, now, behind }) {
-  const pieces = [...sheet.querySelectorAll('.r-head, .r-part h4, .r-row, .r-take, .r-end')].filter((el) => !el.parentNode.closest('.r-end'));
+  const pieces = [...sheet.querySelectorAll('.r-head, .r-part h4, .r-row, .r-end')].filter((el) => !el.parentNode.closest('.r-end'));
   const top = sheet.getBoundingClientRect().top, spots = pieces.map((el) => el.offsetTop + (el.offsetParent === sheet ? 0 : el.offsetParent.offsetTop));
   const first = pieces.map((el) => { const say = el.querySelector('.r-say'), css = say && getComputedStyle(say); return say ? parseFloat(css.paddingTop) + parseFloat(css.lineHeight) / 2 - 13 : 0; }); // a caught line stands where the first line of the sentence will be
   const inSight = spots.filter((y) => top + y < innerHeight + 140).length, beat = Math.min(95, 1000 / inSight);

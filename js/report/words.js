@@ -30,4 +30,3 @@ export const raw = ({ n, t, kind, data }) => ({
   n: n.toLocaleString('en-US'), at: clock(t, true), kind,
   data: Object.entries(data || {}).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => [k, `${v}`.replace(/\s+/g, ' ')]).map(([k, v]) => `${k}=${v.includes(' ') ? `"${v}"` : v}`).join(' '),
 });
-export const flat = (line) => { const r = raw(line); return `${r.n}  ${r.at}  ${r.kind}  ${r.data}`.trimEnd(); };

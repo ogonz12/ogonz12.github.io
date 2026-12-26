@@ -91,7 +91,7 @@ html.lost #report .r-lost, #report.plain .r-lost { display: block; }
 #report .r-text { position: relative; min-height: 44px; }
 #report .r-say { display: flex; align-items: flex-start; width: 100%; min-height: inherit; padding: 6px var(--in) 6px calc(var(--in) + var(--side)); text-align: left; line-height: inherit; text-wrap: pretty; } /* as high as its row, and the words stay at the top */
 #report .r-last { white-space: nowrap; }
-#report .r-say, #report .r-take .btn { scroll-margin-bottom: 60px; } /* Tab brings them well into sight */
+#report .r-say { scroll-margin-bottom: 60px; } /* Tab brings them well into sight */
 #report .r-say::after { content: ""; position: absolute; inset: 0 12px 0 10px; border-radius: 10px; }
 #report .r-say:focus-visible { outline: none; }
 #report .r-say:focus-visible::after { outline: 3px solid var(--lagoon); }
@@ -123,7 +123,7 @@ html.lost #report .r-lost, #report.plain .r-lost { display: block; }
 #report .r-wait > :not(.r-stream, .r-caught), #report .r-wait .r-stamp { opacity: 0; }
 #report .r-wait .r-paper, #report .r-wait .r-part { opacity: 1; }
 #report .r-wait .r-paper { opacity: 0; }
-#report .r-wait :is(.r-head, h4, .r-row, .r-take, .r-end) { background: #fff; transform-origin: 50% 0; box-shadow: 0 1px 0 rgba(5, 23, 28, 0.07); opacity: 0; }
+#report .r-wait :is(.r-head, h4, .r-row, .r-end) { background: #fff; transform-origin: 50% 0; box-shadow: 0 1px 0 rgba(5, 23, 28, 0.07); opacity: 0; }
 #report .r-wait .r-end .r-row { opacity: 1; box-shadow: none; }
 #report .r-wait .r-head { border-radius: var(--round) var(--round) 0 0; }
 #report .r-wait .r-end { border-radius: 0 0 var(--round) var(--round); }
@@ -156,10 +156,6 @@ html.lost #report .r-lost, #report.plain .r-lost { display: block; }
 
 /* ---------- the end of the sheet ---------- */
 
-#report .r-take { padding: 14px var(--in) 0; }
-#report .r-take .btn { min-height: 44px; padding: 0 20px; font-size: 15px; }
-#report .r-take .btn:first-child { min-width: 9em; }
-#report .r-plain { width: 100%; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 400 13px/1.5 var(--mono); font-stretch: 80%; resize: vertical; }
 #report .r-end { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: end; padding: 38px 0 30px; }
 #report .r-red { position: relative; padding: 4px var(--in) 0 calc(var(--in) + 27px); font-size: 17px; line-height: 25px; }
 #report .r-red::before { content: ""; position: absolute; left: calc(var(--in) + 1px); top: 8px; width: 13px; height: 17px; border-radius: 3px; background: var(--signal); }
@@ -200,35 +196,4 @@ html.lost #report .r-lost, #report.plain .r-lost { display: block; }
   #report .r-last { white-space: normal; } /* here the last word is never alone: how many lines there are stands behind it */
   #report .r-line { white-space: nowrap; } /* without the columns more of a line can be read */
   #report .r-proof .r-line { height: auto; padding: 2px 12px; white-space: normal; line-height: 19px; overflow-wrap: anywhere; }
-}
-
-/* ---------- on real paper: js/report/paper.js. Without the class print-report printing gives the résumé ---------- */
-
-#report-print { display: none; }
-@media print {
-  .print-report #sheet { display: none !important; }
-  .print-report body > #report-print { display: flex !important; flex-direction: column; min-height: 248mm; color: #05171c; font-size: 9.2pt; line-height: 1.36; }
-  #report-print header { position: relative; }
-  #report-print .p-meta { display: flex; justify-content: space-between; font-size: 9pt; font-weight: 600; }
-  #report-print h2 { font-size: 36pt; line-height: 1; font-weight: 660; font-stretch: 125%; letter-spacing: -0.045em; margin: 12pt 0 0 -0.04em; }
-  #report-print .p-when { margin-top: 7pt; font-size: 10pt; color: #35525a; }
-  #report-print .p-stamp { position: absolute; right: 5pt; top: 22pt; width: 124pt; color: #1f7a80; rotate: -7deg; }
-  #report-print .p-sum { margin: 13pt 0 12pt; font-size: 13.4pt; line-height: 1.32; font-weight: 520; letter-spacing: -0.012em; text-wrap: balance; }
-  #report-print section { padding: 7pt 0 10pt; border-top: 0.6pt solid #b9c9c9; }
-  #report-print h3 { font-size: 10.6pt; line-height: 1.25; font-weight: 640; font-stretch: 112%; letter-spacing: -0.015em; margin-bottom: 4pt; }
-  #report-print ul { display: grid; gap: 4.4pt; }
-  #report-print li p { text-wrap: pretty; }
-  /* the timeline: when, what, and the first line that says so */
-  #report-print .p-happened li { display: grid; grid-template-columns: 15mm minmax(0, 1fr) 55mm; gap: 0 4mm; align-items: baseline; }
-  #report-print .p-time { white-space: nowrap; color: #35525a; font-variant-numeric: tabular-nums; }
-  #report-print .p-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 9mm; font-size: 8.8pt; line-height: 1.35; }
-  #report-print .p-two ul { gap: 3.6pt; }
-  #report-print .p-verdict p:first-child { font-size: 10.8pt; line-height: 1.32; font-weight: 560; letter-spacing: -0.01em; }
-  #report-print .p-line { display: flex; white-space: pre; font: 400 6.6pt/1.4 var(--mono); font-stretch: 80%; letter-spacing: -0.02em; color: #4f6b71; }
-  #report-print .p-line span { overflow: hidden; text-overflow: ellipsis; }
-  #report-print .p-status { padding-top: 8pt; border-top: 0.6pt solid #b9c9c9; }
-  #report-print .p-status b { display: block; font-size: 14pt; line-height: 1.3; font-weight: 640; font-stretch: 112%; letter-spacing: -0.02em; }
-  #report-print footer { margin-top: auto; padding-top: 10pt; display: flex; justify-content: space-between; align-items: end; gap: 10mm; font-size: 8.8pt; line-height: 1.45; }
-  #report-print footer span + span { margin-left: 4mm; }
-  #report-print footer p + p { max-width: 74mm; text-align: right; color: #35525a; font-size: 7.8pt; }
 }

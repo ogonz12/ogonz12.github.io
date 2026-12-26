@@ -3,7 +3,7 @@
 // The report is written when the sheet is about to come into sight, and again when somebody comes back to it from another
 // tab, a game or the résumé. While it is being read it stays as it is. Only its last line may turn over: when the red window
 // in the city is dealt with while the sheet is on the screen.
-import { h, reduced, root } from '../core.js';
+import { reduced, root } from '../core.js';
 import { book, note } from '../notes.js';
 import { look } from '../report/see.js';
 import { write } from '../report/write.js';
@@ -12,15 +12,14 @@ import { wallOf, wide } from '../report/wall.js';
 import { counterOf } from '../report/count.js';
 import { proofs } from '../report/proof.js';
 import { streamOf, perform } from '../report/show.js';
-import { textOf, printOf } from '../report/paper.js';
 
 export default async function mount(section) {
   const $ = (q) => section.querySelector(q), sheet = $('.r-sheet'), rows = new WeakMap();
   await look(note);
 
   let state = reduced() ? 'shown' : 'waiting'; // waiting: only the log is there. showing: the sheet is being made out of it
-  let report = [], lines = [], stream = null, moment = null, near = false, tall = 0, written = 0;
-  const proof = proofs(section, sheet, rows), take = takeaway(() => [report, lines]);
+  let lines = [], stream = null, moment = null, near = false, tall = 0, written = 0;
+  const proof = proofs(section, sheet, rows);
 
   /* ---------- the number in the headline ---------- */
 
@@ -42,17 +41,15 @@ export default async function mount(section) {
   function rewrite() {
     written = Date.now();
     lines = book.lines.slice();
-    report = write(lines, book.count);
     count.say(book.total);
-    return sheetOf(report, lines, rows);
+    return sheetOf(write(lines, book.count), lines, rows);
   }
   function compose() {
-    const places = () => [...sheet.querySelectorAll('.r-say, .r-take button')], had = places().indexOf(document.activeElement);
+    const places = () => [...sheet.querySelectorAll('.r-say')], had = places().indexOf(document.activeElement);
     if (state === 'waiting') tall = 0;
     steady(() => {
       proof.clear();
       sheet.replaceChildren(...rewrite());
-      $('[data-part="where"]').append(take);
       if (state === 'waiting') stream = streamOf(sheet, lines);
       if (state === 'shown' || !wide.matches) example(false);
       sheet.style.minHeight = `${tall}px`;
@@ -136,7 +133,6 @@ export default async function mount(section) {
       for (const el of [...sheet.children].slice(0, -1)) {
         const twin = !inSight(el) && next.find((n) => name(n) === name(el));
         if (!twin) continue;
-        if (el.contains(take)) twin.append(take);
         el.replaceWith(twin);
       }
       if (wide.matches && !proof.showing()) example(false);
@@ -150,30 +146,4 @@ export default async function mount(section) {
   });
 
   return { compose, show };
-}
-
-/* ---------- to take away ---------- */
-
-// what(): the report that is on the sheet, and its lines
-function takeaway(what) {
-  const status = h('span', { class: 'sr', role: 'status' }), box = h('textarea', { class: 'r-plain', readonly: true, hidden: true, rows: 7, 'aria-label': 'The report as plain text' });
-  const copy = h('button', { class: 'btn', type: 'button' }, 'Copy as text');
-  let copied = 0;
-  copy.addEventListener('click', async () => {
-    const words = textOf(...what());
-    let ok = true;
-    try { await navigator.clipboard.writeText(words); } catch { // not allowed here: put it where they can take it themselves
-      ok = false;
-      box.value = words;
-      box.hidden = false;
-      box.select();
-    }
-    copy.textContent = ok ? 'Copied' : 'Selected';
-    status.textContent = ok ? 'Copied' : 'The report is selected. Press copy.';
-    clearTimeout(copied);
-    copied = setTimeout(() => { copy.textContent = 'Copy as text'; status.textContent = ''; }, 2200);
-  });
-  // a frame may not print
-  const paper = window.self === window.top && h('button', { class: 'btn ghost r-print', type: 'button', onclick: () => { printOf(...what()); print(); } }, 'Print or save as PDF');
-  return h('div', { class: 'r-take' }, h('div', { class: 'row' }, copy, paper), box, status);
 }
